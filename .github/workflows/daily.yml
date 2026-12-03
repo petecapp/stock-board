@@ -33,6 +33,7 @@ jobs:
         env:
           WATCHLIST: ${{ vars.WATCHLIST }}   # optional: set a repo variable to limit the list
       - name: Save history
+        continue-on-error: true   # publish the site even if the repo blocks workflow writes
         run: |
           git config user.name "signal-board-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
