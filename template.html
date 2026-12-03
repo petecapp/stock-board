@@ -45,7 +45,7 @@ input[type=range]{grid-column:1/-1;width:100%;height:28px;accent-color:var(--up)
 .filters input{flex:1 1 12em}
 .main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
 .list{background:var(--panel);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
-.lhead,.pick{display:grid;grid-template-columns:2.2em minmax(0,9em) minmax(0,1fr) 6.4em 3em 6.6em;gap:10px;align-items:center;padding:8px 14px}
+.lhead,.pick{display:grid;grid-template-columns:2.2em minmax(0,10.5em) minmax(0,1fr) 6.4em 3em 6.6em;gap:10px;align-items:center;padding:8px 14px}
 .lhead{font-size:13px;color:var(--mut);border-bottom:1px solid var(--rule)}
 .c{text-align:center}.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pick{width:100%;border:0;border-bottom:1px solid var(--rule);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:58px}
@@ -54,6 +54,7 @@ input[type=range]{grid-column:1/-1;width:100%;height:28px;accent-color:var(--up)
 .pick:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
 .rk{font:700 15px "Space Grotesk",sans-serif;color:var(--mut);font-variant-numeric:tabular-nums}
 .tk{font:700 17px "Space Grotesk",sans-serif;display:block;line-height:1.2}
+.px{font:500 14px Inter,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:4px}
 .nm{font-size:13px;color:var(--mut);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar{position:relative;height:22px}
 .bar::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;border-left:1px solid var(--ink);opacity:.5}
@@ -110,7 +111,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px;margin:8px 0}
 code{overflow-wrap:anywhere}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.det{position:static;max-height:none}}
-@media(max-width:600px){.lhead,.pick{grid-template-columns:1.4em 5.4em minmax(0,1fr) 2.2em 5.2em;gap:6px;padding:8px 10px}.nm,.yd{display:none}.dvm{display:block}.rt{font-size:12px}.sc{font-size:17px}table{font-size:13px}}
+@media(max-width:600px){.lhead,.pick{grid-template-columns:1.4em 5.4em minmax(0,1fr) 2.2em 5.2em;gap:6px;padding:8px 10px}.nm,.yd{display:none}.dvm{display:block}.px{display:block;margin:0;font-size:13px}.rt{font-size:12px}.sc{font-size:17px}table{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.seg{transition:left .35s ease,width .35s ease}}
 </style>
 </head>
@@ -141,7 +142,7 @@ code{overflow-wrap:anywhere}
   <div class="main">
    <section aria-label="Ranked picks">
     <div class="list">
-     <div class="lhead"><span>#</span><span>Stock</span><span class="c">Signal points, minus and plus</span><span class="n yd">Dividend</span><span class="n">Score</span><span class="c">Rating</span></div>
+     <div class="lhead"><span>#</span><span>Stock and price</span><span class="c">Signal points, minus and plus</span><span class="n yd">Dividend</span><span class="n">Score</span><span class="c">Rating</span></div>
      <div id="list"></div>
     </div>
     <div class="legend"><span><i style="background:var(--up)"></i>Group adds to score</span><span><i style="background:var(--dn)"></i>Group subtracts</span><span>Centre line is a neutral 50</span></div>
@@ -271,7 +272,7 @@ function render(){
    if(p.pts>0){const ww=Math.min(w,100-R);segs+=`<span class="seg u" style="left:${R}%;width:${ww}%" title="${GD[p.g][0]}: ${fmt(p.pts)} pts"></span>`;R+=ww}
    else{const ww=Math.min(w,L);L-=ww;segs+=`<span class="seg d" style="left:${L}%;width:${ww}%" title="${GD[p.g][0]}: ${fmt(p.pts)} pts"></span>`}}
   const y=yld(o);
-  return `<button type="button" class="pick" data-t="${esc(o.t)}" aria-current="${o.t===sel}"><span class="rk">${o.rank}</span><span><span class="tk">${esc(o.t)}</span><span class="nm">${esc(o.n)}</span><span class="dvm${y?'':' none'}">${y?'$'+(+o.dv).toFixed(2)+', '+y.toFixed(1)+'%':'No div.'}</span></span><span class="bar" aria-hidden="true">${segs}</span><span class="yd${y?'':' none'}">${y?'$'+(+o.dv).toFixed(2)+'/yr<small>'+y.toFixed(1)+'% '+esc(String(o.fq||'Quarterly').replace('Semiannual','Semi').replace('Quarterly','Qtrly'))+'</small>':'None'}</span><span class="sc">${o.sc.toFixed(0)}</span><span><span class="rt r${o.rc}" style="display:block">${o.rl}</span><span class="upl">${upm(o)!=null?fmt(upm(o),0)+'% target':''}</span></span></button>`}).join('')
+  return `<button type="button" class="pick" data-t="${esc(o.t)}" aria-current="${o.t===sel}"><span class="rk">${o.rank}</span><span><span class="tk">${esc(o.t)}${+o.p>0?` <span class="px">$${(+o.p).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</span>`:''}</span><span class="nm">${esc(o.n)}</span><span class="dvm${y?'':' none'}">${y?'$'+(+o.dv).toFixed(2)+', '+y.toFixed(1)+'%':'No div.'}</span></span><span class="bar" aria-hidden="true">${segs}</span><span class="yd${y?'':' none'}">${y?'$'+(+o.dv).toFixed(2)+'/yr<small>'+y.toFixed(1)+'% '+esc(String(o.fq||'Quarterly').replace('Semiannual','Semi').replace('Quarterly','Qtrly'))+'</small>':'None'}</span><span class="sc">${o.sc.toFixed(0)}</span><span><span class="rt r${o.rc}" style="display:block">${o.rl}</span><span class="upl">${upm(o)!=null?fmt(upm(o),0)+'% target':''}</span></span></button>`}).join('')
   :'<p class="empty">No stocks match these filters. Clear the search or loosen a filter.</p>';
  if(vis.length>shown.length)$('list').insertAdjacentHTML('beforeend',`<button type="button" class="chip" id="more" style="margin:12px 14px">Show all ${vis.length} stocks</button>`);
  if(!sel||!all.find(o=>o.t===sel))sel=top?top.t:null;
