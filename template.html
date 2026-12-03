@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signal Board Picks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a quant desk's morning sheet, dense and exact
+   IDEA a broker's ranked research sheet where every rating shows its working and its trend
+   PICTURE the leaderboard: each stock a diverging bar of signal-group points; detail shows the price trend with 50/200-day averages
+   COLOUR ice ground, deep ink, teal for points gained, hot pink for points lost
+   TYPE Space Grotesk 500/700 display + Inter text
+   LAYOUT laptop: title and key figures, controls, ranked list left, sticky detail right; phone: stacked in that order */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--panel:light-dark(#ffffff,#0b2f3d);--ink:light-dark(#06222e,#e6f4f8);--mut:light-dark(#4a6470,#9dbac4);--rule:light-dark(#b9d6e0,#1d4553);--up:light-dark(#0b7d8c,#4fd1d9);--dn:light-dark(#e0186a,#ff5b98);--acc:#ff2e7e;--sel:light-dark(#c9e8f1,#123d4d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;margin:0 0 8px;font-weight:700;text-wrap:balance;max-width:19em}
+h2{font-size:22px;line-height:1.2;margin:0;font-weight:700}
+h3{font-size:17px;margin:16px 0 6px;font-weight:700}
+.band{padding-block:clamp(22px,3vw,40px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.note{color:var(--mut);font-size:14px;margin:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin-top:20px}
+.kpi{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px 14px}
+.kpi b{display:block;font:700 clamp(22px,2.8vw,30px)/1.1 "Space Grotesk",sans-serif;white-space:nowrap}
+.kpi span{font-size:14px;color:var(--mut)}
+.ctl{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:14px;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.presets button,.chip{font:500 15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer}
+.presets button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.presets button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wdet{margin-top:10px}.wdet summary{font-size:15px;min-height:44px;display:flex;align-items:center}
+.weights{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:6px 18px;margin-top:12px}
+.weights label{display:grid;grid-template-columns:1fr auto;gap:0 8px;font-size:14px;align-items:center}
+.weights output{font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{grid-column:1/-1;width:100%;height:28px;accent-color:var(--up)}
+.filters{margin-top:12px}
+.filters input,.filters select{font:16px Inter,sans-serif;min-height:44px;padding:0 10px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink)}
+.filters input{flex:1 1 12em}
+.main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+.list{background:var(--panel);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.lhead,.pick{display:grid;grid-template-columns:2.2em minmax(0,9em) minmax(0,1fr) 6.4em 3em 6.6em;gap:10px;align-items:center;padding:8px 14px}
+.lhead{font-size:13px;color:var(--mut);border-bottom:1px solid var(--rule)}
+.c{text-align:center}.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pick{width:100%;border:0;border-bottom:1px solid var(--rule);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:58px}
+.pick:hover{background:color-mix(in srgb,var(--sel) 60%,transparent)}
+.pick[aria-current=true]{background:var(--sel)}
+.pick:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.rk{font:700 15px "Space Grotesk",sans-serif;color:var(--mut);font-variant-numeric:tabular-nums}
+.tk{font:700 17px "Space Grotesk",sans-serif;display:block;line-height:1.2}
+.nm{font-size:13px;color:var(--mut);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{position:relative;height:22px}
+.bar::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;border-left:1px solid var(--ink);opacity:.5}
+.seg{position:absolute;top:3px;height:16px;border-right:1px solid var(--panel)}
+.seg.u{background:var(--up)}.seg.d{background:var(--dn)}
+.sc{font:700 20px "Space Grotesk",sans-serif;text-align:right;font-variant-numeric:tabular-nums}
+.yd{font-size:15px;line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.yd small{display:block;font-size:13px;color:var(--mut)}
+.yd.none,.dvm.none{color:var(--mut)}
+.dvm{display:none;font-size:12px;color:var(--up);white-space:nowrap;font-variant-numeric:tabular-nums}
+.rt{font-size:13px;font-weight:600;border-radius:6px;padding:3px 0;text-align:center;white-space:nowrap}
+.r5{background:var(--up);color:var(--panel)}.r4{background:color-mix(in srgb,var(--up) 22%,transparent)}.r3{background:color-mix(in srgb,var(--mut) 20%,transparent)}.r2{background:color-mix(in srgb,var(--dn) 22%,transparent)}.r1{background:var(--dn);color:#fff}
+.empty{padding:28px 14px;color:var(--mut)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mut);margin:10px 2px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:6px}
+.det{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:18px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}
+.dtop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.big{font:700 clamp(48px,6vw,64px)/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.big small{font-size:18px;color:var(--mut);font-weight:500}
+.sig{margin:12px 0;padding:10px 12px;border-left:3px solid var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent);font-size:15px}
+.flags{display:flex;flex-wrap:wrap;gap:6px}
+.flag{font-size:13px;border:1px solid var(--dn);color:var(--dn);border-radius:6px;padding:2px 8px}
+.flag.ok{border-color:var(--up);color:var(--up)}
+.fig{position:relative;height:190px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:12px Inter,sans-serif;fill:var(--mut)}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin-bottom:4px}
+.key i{display:inline-block;width:16px;height:0;border-top:2px solid;vertical-align:4px;margin-right:6px}
+.eps{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;align-items:end}
+.eps div{text-align:center;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.eps .col{position:relative;height:70px;border-bottom:1px solid var(--rule)}
+.eps .col span{position:absolute;left:20%;right:20%;bottom:0;border-radius:2px 2px 0 0}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:4px 0 6px}
+th,td{padding:6px 4px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font-weight:500;color:var(--mut);font-size:13px}
+tr.grp td{font-weight:600;border-top:1px solid var(--ink)}
+tr.sub td{color:var(--mut);font-size:13px;padding-left:12px}
+tr.sub td:first-child{padding-left:14px}
+.pos{color:var(--up);font-weight:600}.neg{color:var(--dn);font-weight:600}
+.news{list-style:none;padding:0;margin:0}
+.news li{display:grid;grid-template-columns:3.6em 1fr auto;gap:8px;padding:7px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.news time{color:var(--mut);white-space:nowrap}
+.foot{border-top:1px solid var(--rule)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(18em,1fr));gap:24px}
+.cols p,.cols li{font-size:15px}
+details.load{margin-top:18px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px 14px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px;margin:8px 0}
+code{overflow-wrap:anywhere}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.det{position:static;max-height:none}}
+@media(max-width:600px){.lhead,.pick{grid-template-columns:1.4em 5.4em minmax(0,1fr) 2.2em 5.2em;gap:6px;padding:8px 10px}.nm,.yd{display:none}.dvm{display:block}.rt{font-size:12px}.sc{font-size:17px}table{font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.seg{transition:left .35s ease,width .35s ease}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <h1>Stock picks, ranked by earnings, trends and news</h1>
+  <p class="note" id="asof">Sample data for fictional companies. No real tickers, prices or headlines.</p>
+  <div class="kpis" id="kpis"></div>
+ </div>
+</header>
+
+<main class="band" style="padding-top:0">
+ <div class="wrap">
+  <section class="ctl" aria-label="Scoring controls">
+   <div class="row presets" id="presets"></div>
+   <details class="wdet" id="wdet" open><summary>Adjust weights</summary><div class="weights" id="weights"></div></details>
+   <div class="row filters">
+    <input id="q" type="search" placeholder="Search ticker or company" aria-label="Search">
+    <select id="sector" aria-label="Sector"></select>
+    <select id="minr" aria-label="Rating filter"><option value="0">All ratings</option><option value="4">Buy or better</option><option value="2">Sell or worse</option></select>
+    <select id="conf" aria-label="Confidence filter"><option value="0">Any confidence</option><option value="2">Medium or high</option><option value="3">High only</option></select>
+    <select id="div" aria-label="Dividend filter"><option value="all">All stocks</option><option value="pay">Pays a dividend</option><option value="y3">Yield 3% or more</option><option value="none">No dividend</option></select>
+    <select id="sort" aria-label="Sort by"><option value="sc">Sort by score</option><option value="yd">Sort by dividend yield</option><option value="dv">Sort by dividend amount</option></select>
+   </div>
+  </section>
+
+  <div class="main">
+   <section aria-label="Ranked picks">
+    <div class="list">
+     <div class="lhead"><span>#</span><span>Stock</span><span class="c">Signal points, minus and plus</span><span class="n yd">Dividend</span><span class="n">Score</span><span class="c">Rating</span></div>
+     <div id="list"></div>
+    </div>
+    <div class="legend"><span><i style="background:var(--up)"></i>Group adds to score</span><span><i style="background:var(--dn)"></i>Group subtracts</span><span>Centre line is a neutral 50</span></div>
+   </section>
+   <aside class="det" id="det" aria-live="polite"></aside>
+  </div>
+
+  <details class="load">
+   <summary>Load scored data from the engine (JSON)</summary>
+   <p class="note">Paste the <code>data.json</code> that <code>score.py</code> writes, then press Load.</p>
+   <textarea id="json" aria-label="Scored data JSON"></textarea>
+   <div class="row"><button class="chip" id="load">Load</button><button class="chip" id="reset">Restore sample</button><span class="note" id="jmsg"></span></div>
+  </details>
+ </div>
+</main>
+
+<footer class="band foot">
+ <div class="wrap cols">
+  <div>
+   <h3>How the score works</h3>
+   <p>Fifteen signals are measured for every stock, then ranked against the whole list and against sector peers, so a 10% growth rate means something different for a utility than for a chip maker. Signals form six groups. Your weights combine the groups, and the score is 50 plus each group's points: 50 is average, 70 is about one standard deviation better than the rest of the list.</p>
+   <p>Ratings: 70+ Strong buy, 58+ Buy, 42+ Hold, 30+ Sell, below 30 Strong sell. Confidence drops when data is missing, when groups disagree, or when a report is due within 10 days.</p>
+  </div>
+  <div>
+   <h3>Signals and why they're here</h3>
+   <ul id="gdesc" style="padding-left:18px;margin:0"></ul>
+  </div>
+  <div>
+   <h3>How accurate can this be?</h3>
+   <p>These are among the best-documented stock signals, but even good ones are weak: a strong model ranks winners above losers only slightly more often than chance, and its edge shows up across many picks, not in any single one. Treat a score as a tilt in the odds, not a forecast.</p>
+   <p>The app records every stock's signals once a month. After 12 months, the "Fitted" weighting unlocks: it sets each group's weight by how well that group actually predicted the next month's returns, and is re-checked every month as history grows. Research signals only, not financial advice.</p>
+  </div>
+ </div>
+</footer>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+{
+const GD={earn:['Earnings','Surprise size against the company\'s own history, the market\'s reaction, EPS and revenue trends, guidance. Stocks keep drifting after surprises for weeks.'],
+ anal:['Analyst revisions','How far and how broadly estimates moved in 90 days. Revisions tend to continue.'],
+ trend:['Price trend','12-month return skipping the last month, plus the 50- and 200-day moving averages.'],
+ news:['News sentiment','Tone of recent stories, weighted toward the newest and the busiest, and how it shifted from last month.'],
+ qv:['Quality and value','Return on equity, margins, debt and forward earnings yield compared with sector peers.'],
+ risk:['Low volatility','Steadier stocks have historically done better per unit of risk.']};
+const G=Object.keys(GD);
+const PRE={'Research default':[4,3,3,2,2,1],'Earnings-led':[5,3,1,1,1,0],'Trend follower':[2,3,5,2,0,0],'News-led':[2,2,2,5,1,0],'Quality and income':[2,1,1,1,5,4]};
+let SAMPLE,DATA;
+try{SAMPLE=JSON.parse(document.getElementById('data').textContent)}catch(e){SAMPLE={stocks:[]}}
+DATA=SAMPLE;
+if(DATA.fitted&&DATA.fitted.weights)PRE.Fitted=G.map(g=>+DATA.fitted.weights[g]||0);
+let W=PRE['Research default'].slice(),preset='Research default',sel=null,ro=null,showAll=false;
+try{const s=JSON.parse(localStorage.getItem('sb-w2')||'null');if(Array.isArray(s)&&s.length===6){W=s.map(Number);preset=Object.keys(PRE).find(k=>PRE[k].join()===W.join())||null}}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+const fmt=(x,d=1)=>(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(d);
+const today=new Date();
+let base=today;
+const setBase=()=>{const a=DATA.asof&&/^\d{4}-\d{2}-\d{2}$/.test(DATA.asof)?DATA.asof.split('-').map(Number):null;base=a?new Date(a[0],a[1]-1,a[2]):today};
+const dt=d=>{const x=new Date(base.getFullYear(),base.getMonth(),base.getDate()+d);return x.toLocaleDateString('en-US',{month:'short',day:'numeric'})};
+const yld=o=>(+o.dv>0&&+o.p>0)?o.dv/o.p*100:0;
+const PER={Monthly:12,Quarterly:4,Semiannual:2,Annual:1};
+const RT=[[70,'Strong buy',5],[58,'Buy',4],[42,'Hold',3],[30,'Sell',2],[-1,'Strong sell',1]];
+$('gdesc').innerHTML=G.map(g=>`<li><b>${GD[g][0]}.</b> ${GD[g][1]}</li>`).join('');
+
+function scoreAll(){
+ const st=DATA.stocks.map(o=>{
+  let num=0,den=0;for(let i=0;i<6;i++){const z=o.groups[G[i]];if(z!=null&&W[i]>0){num+=W[i]*z;den+=W[i]}}
+  return {o,C:den?num/den:0,den};
+ });
+ const m=st.reduce((a,b)=>a+b.C,0)/(st.length||1);
+ const sd=Math.sqrt(st.reduce((a,b)=>a+(b.C-m)**2,0)/(st.length||1))||1;
+ return st.map(({o,C,den})=>{
+  const parts=G.map((g,i)=>{const z=o.groups[g];return {g,z,w:W[i],pts:(z!=null&&den)?20*W[i]*z/den/sd:0}});
+  const sc=cl(50+20*C/sd,0,100);
+  const r=RT.find(q=>sc>=q[0]);
+  const agreeW=parts.filter(p=>p.z!=null&&Math.sign(p.pts)===Math.sign(C)).reduce((a,p)=>a+p.w,0)/(den||1);
+  const flags=[];
+  if(o.dn!=null&&o.dn<=10)flags.push(['Reports in '+o.dn+' day'+(o.dn===1?'':'s')+': event risk',0]);
+  if(o.coverage<0.8)flags.push(['Some data missing',0]);
+  if(agreeW<0.6)flags.push(['Signals disagree',0]);
+  let conf=3;if(o.coverage<0.8||agreeW<0.6)conf=2;if(o.coverage<0.65||agreeW<0.45)conf=1;if(o.dn!=null&&o.dn<=10)conf=Math.min(conf,2);
+  if(!flags.length)flags.push(['Signals agree',1]);
+  return {...o,parts,sc,rl:r[1],rc:r[2],flags,conf,agree:agreeW};
+ });
+}
+function signal(o){
+ const s=o.parts.filter(p=>p.z!=null).sort((a,b)=>b.pts-a.pts);
+ const best=k=>{const subs=o.subs.filter(x=>x.g===k).sort((a,b)=>Math.abs(b.z)-Math.abs(a.z));return subs[0]?subs[0].raw:''};
+ const SAY={earn:['earnings','earnings'],anal:['rising estimates','falling estimates'],trend:['a strong price trend','a weak price trend'],news:['upbeat news','negative news'],qv:['quality and value','weak quality or value'],risk:['a steady price','a volatile price']};
+ const up=s.filter(p=>p.pts>1).slice(0,2).map(p=>SAY[p.g][0]+' ('+best(p.g)+')');
+ const dn=s.filter(p=>p.pts<-1).reverse().slice(0,2).map(p=>SAY[p.g][1]+' ('+best(p.g)+')');
+ const lead={5:'Among the strongest setups on the list.',4:'Leaning positive.',3:'No clear edge either way.',2:'Leaning negative.',1:'Among the weakest setups on the list.'}[o.rc];
+ let t=lead+(up.length?' Driven by '+up.join(' and ')+'.':'')+(dn.length?' Held back by '+dn.join(' and ')+'.':'');
+ if(o.dn!=null&&o.dn<=10)t+=' A report is due soon and could reset the earnings signals.';
+ return t;
+}
+const CONF=['','Low','Medium','High'];
+
+function presets(){$('presets').innerHTML='<span class="note" style="margin-right:4px">Weighting</span>'+Object.keys(PRE).map(k=>`<button type="button" data-p="${esc(k)}" aria-pressed="${k===preset}">${esc(k)}</button>`).join('')+(PRE.Fitted?'':`<button type="button" disabled title="Unlocks after 12 months of recorded history">Fitted${DATA.history_months!=null?' ('+DATA.history_months+' of 12 months)':''}</button>`)}
+function weights(){$('weights').innerHTML=G.map((g,i)=>`<label for="w${i}">${GD[g][0]}<output id="o${i}">${W[i]}</output><input type="range" id="w${i}" min="0" max="5" step="0.5" value="${W[i]}"></label>`).join('')}
+
+function render(){
+ const all=scoreAll().sort((a,b)=>b.sc-a.sc);
+ all.forEach((o,i)=>o.rank=i+1);
+ const q=$('q').value.trim().toLowerCase(),sec=$('sector').value,mr=+$('minr').value,mc=+$('conf').value,dvf=$('div').value;
+ const vis=all.filter(o=>(!q||o.t.toLowerCase().includes(q)||o.n.toLowerCase().includes(q))&&(!sec||o.s===sec)&&(mr===0||(mr===4?o.rc>=4:o.rc<=2))&&o.conf>=mc
+  &&(dvf==='all'||(dvf==='pay'&&yld(o)>0)||(dvf==='y3'&&yld(o)>=3)||(dvf==='none'&&!yld(o))));
+ if($('sort').value==='yd')vis.sort((a,b)=>yld(b)-yld(a)||b.sc-a.sc);
+ if($('sort').value==='dv')vis.sort((a,b)=>(+b.dv||0)-(+a.dv||0)||b.sc-a.sc);
+ const buys=all.filter(o=>o.rc>=4),hc=buys.filter(o=>o.conf===3).length,sells=all.filter(o=>o.rc<=2).length,soon=all.filter(o=>o.dn!=null&&o.dn<=10).length;
+ const payers=all.filter(o=>yld(o)>0),hy=payers.slice().sort((a,b)=>yld(b)-yld(a))[0],top=all[0];
+ $('kpis').innerHTML=top?[
+  [esc(top.t)+' '+top.sc.toFixed(0),'Top pick, '+top.rl+', '+CONF[top.conf].toLowerCase()+' confidence'],
+  [buys.length+' of '+all.length,'Rated Buy or better, '+hc+' with high confidence'],
+  [sells+' of '+all.length,'Rated Sell or worse'],
+  [String(soon),'Report earnings within 10 days'],
+  [payers.length+' of '+all.length,hy?'Pay dividends; top yield '+esc(hy.t)+' '+yld(hy).toFixed(1)+'%':'Pay dividends']
+ ].map(k=>`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join(''):'';
+ const shown=showAll?vis:vis.slice(0,60);
+ $('list').innerHTML=vis.length?shown.map(o=>{
+  let L=50,R=50,segs='';
+  for(const p of o.parts){const w=Math.min(Math.abs(p.pts)*50/35,50);if(w<.1)continue;
+   if(p.pts>0){const ww=Math.min(w,100-R);segs+=`<span class="seg u" style="left:${R}%;width:${ww}%" title="${GD[p.g][0]}: ${fmt(p.pts)} pts"></span>`;R+=ww}
+   else{const ww=Math.min(w,L);L-=ww;segs+=`<span class="seg d" style="left:${L}%;width:${ww}%" title="${GD[p.g][0]}: ${fmt(p.pts)} pts"></span>`}}
+  const y=yld(o);
+  return `<button type="button" class="pick" data-t="${esc(o.t)}" aria-current="${o.t===sel}"><span class="rk">${o.rank}</span><span><span class="tk">${esc(o.t)}</span><span class="nm">${esc(o.n)}</span><span class="dvm${y?'':' none'}">${y?'$'+(+o.dv).toFixed(2)+', '+y.toFixed(1)+'%':'No div.'}</span></span><span class="bar" aria-hidden="true">${segs}</span><span class="yd${y?'':' none'}">${y?'$'+(+o.dv).toFixed(2)+'/yr<small>'+y.toFixed(1)+'% '+esc(String(o.fq||'Quarterly').replace('Semiannual','Semi').replace('Quarterly','Qtrly'))+'</small>':'None'}</span><span class="sc">${o.sc.toFixed(0)}</span><span class="rt r${o.rc}">${o.rl}</span></button>`}).join('')
+  :'<p class="empty">No stocks match these filters. Clear the search or loosen a filter.</p>';
+ if(vis.length>shown.length)$('list').insertAdjacentHTML('beforeend',`<button type="button" class="chip" id="more" style="margin:12px 14px">Show all ${vis.length} stocks</button>`);
+ if(!sel||!all.find(o=>o.t===sel))sel=top?top.t:null;
+ detail(all.find(o=>o.t===sel));
+}
+
+function priceChart(o){
+ const s=$('pc');if(!s||!o.chart||!o.chart.px||o.chart.px.length<2)return;
+ const P=o.chart.px,A=o.chart.ma50||[],B=o.chart.ma200||[];
+ const draw=()=>{
+  const W2=s.clientWidth,H=s.clientHeight,l=6,r=52,t=10,b=22;
+  const vals=[...P,...A,...B].filter(v=>v!=null);const lo=Math.min(...vals),hi=Math.max(...vals),pad=(hi-lo)*.06||1;
+  const x=i=>l+i*(W2-l-r)/(P.length-1),y=v=>t+(hi+pad-v)*(H-t-b)/(hi-lo+2*pad);
+  const line=(arr,cls)=>{let d='',on=false;arr.forEach((v,i)=>{if(v==null){on=false;return}d+=(on?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1);on=true});return `<path d="${d}" fill="none" ${cls}/>`};
+  const ticks=[hi,(hi+lo)/2,lo];
+  s.innerHTML=ticks.map(v=>`<line x1="${l}" x2="${W2-r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${W2-r+6}" y="${y(v)+4}">$${v>=100?v.toFixed(0):v.toFixed(2)}</text>`).join('')
+   +`<path d="M${x(0)} ${y(P[0])}${P.map((v,i)=>'L'+x(i).toFixed(1)+' '+y(v).toFixed(1)).join('')}L${x(P.length-1)} ${H-b}L${x(0)} ${H-b}Z" fill="var(--up)" opacity=".1"/>`
+   +line(B,'stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="5 4"')+line(A,'stroke="var(--acc)" stroke-width="1.5"')+line(P,'stroke="var(--ink)" stroke-width="2"')
+   +`<circle cx="${x(P.length-1)}" cy="${y(P[P.length-1])}" r="3.5" fill="var(--ink)"/>`
+   +`<text x="${l}" y="${H-4}">A year ago</text><text x="${W2-r}" y="${H-4}" text-anchor="end">Now</text>`;
+ };
+ if(ro)ro.disconnect();ro=new ResizeObserver(draw);ro.observe(s);draw();
+}
+function epsBars(o){
+ const q=(o.eq||[]).map(r=>r.est?(r.act-r.est)/Math.abs(r.est)*100:0);
+ if(!q.length)return '<p class="note">No earnings history.</p>';
+ const mx=Math.max(5,...q.map(Math.abs));
+ return `<div class="eps">${q.map((v,i)=>`<div><div class="col"><span style="height:${Math.max(2,Math.abs(v)/mx*100)}%;background:${v>=0?'var(--up)':'var(--dn)'}"></span></div>${fmt(v,0)}%<br>${i===q.length-1?'Latest':'Q−'+(q.length-1-i)}</div>`).join('')}</div>`;
+}
+function divBlock(o){
+ const y=yld(o);
+ if(!y)return '<h3>Dividend</h3><p class="note">Pays no dividend. Returns come from share price only.</p>';
+ const per=o.dv/(PER[o.fq]||4),po=+o.po||0;
+ const safe=po>=90?['Payout above 90% of earnings: cut risk','neg']:po>=70?['High payout, little room to raise','']:['Well covered by earnings','pos'];
+ return `<h3>Dividend</h3><table><tbody>
+ <tr><td>Annual dividend</td><td class="n">$${(+o.dv).toFixed(2)} a share</td></tr>
+ <tr><td>Yield at $${(+o.p).toFixed(2)}</td><td class="n"><b>${y.toFixed(2)}%</b></td></tr>
+ <tr><td>Paid</td><td class="n">${esc(o.fq||'Quarterly')}, $${per.toFixed(3)} each</td></tr>
+ <tr><td>Next ex-dividend date</td><td class="n">${o.ex!=null?dt(+o.ex)+' (in '+o.ex+' days)':'Not announced'}</td></tr>
+ <tr><td>Payout ratio</td><td class="n ${safe[1]}">${po}%</td></tr>
+ <tr><td>Coverage</td><td class="${safe[1]}" style="text-align:right">${safe[0]}</td></tr>
+ <tr><td>Years of increases</td><td class="n">${+o.yg||0}${+o.dc>0?', last raise '+fmt(+o.dc,0)+'%':''}</td></tr>
+ <tr><td>Income per $1,000 invested</td><td class="n">$${(y*10).toFixed(2)} a year</td></tr></tbody></table>`;
+}
+function detail(o){
+ if(!o){$('det').innerHTML='<p class="empty">No data loaded.</p>';return}
+ const rows=o.parts.map(p=>{
+  const subs=o.subs.filter(s=>s.g===p.g);
+  return `<tr class="grp"><td>${GD[p.g][0]}</td><td class="n">${p.z==null?'—':fmt(p.z,2)}</td><td class="n">${p.w}</td><td class="n ${p.pts>0.05?'pos':p.pts<-0.05?'neg':''}">${p.z==null?'—':fmt(p.pts)}</td></tr>`
+   +subs.map(s=>`<tr class="sub"><td>${esc(s.n)}<br>${esc(s.raw)}</td><td class="n">${fmt(+s.z,2)}</td><td></td><td></td></tr>`).join('');
+ }).join('');
+ $('det').innerHTML=`
+ <div class="dtop"><div><h2>${esc(o.t)} <span style="font-weight:500;color:var(--mut);font-size:17px">#${o.rank}</span></h2>
+ <p class="note">${esc(o.n)}, ${esc(o.s)}</p>
+ <p style="margin:6px 0 0;font-size:15px"><b>$${(+o.p).toFixed(2)}</b> <span class="${o.m>=0?'pos':'neg'}">${fmt(+o.m)}% 1 mo</span>${o.y!=null?` <span class="${o.y>=0?'pos':'neg'}">${fmt(+o.y,0)}% 1 yr</span>`:''}</p></div>
+ <div style="text-align:right"><div class="big">${o.sc.toFixed(0)}<small>/100</small></div>
+ <span class="rt r${o.rc}" style="display:inline-block;padding:3px 10px;margin-top:6px">${o.rl}</span>
+ <p class="note" style="margin-top:4px">${CONF[o.conf]} confidence</p></div></div>
+ <p class="sig">${esc(signal(o))}</p>
+ <div class="flags">${o.flags.map(f=>`<span class="flag${f[1]?' ok':''}">${esc(f[0])}</span>`).join('')}</div>
+ <h3>Price trend, 1 year</h3>
+ <div class="key"><span><i style="border-color:var(--ink)"></i>Price</span><span><i style="border-color:var(--acc)"></i>50-day average</span><span><i style="border-color:var(--mut);border-top-style:dashed"></i>200-day average</span></div>
+ <div class="fig"><svg id="pc" role="img" aria-label="${esc(o.t)} price over the past year with 50- and 200-day moving averages"></svg></div>
+ <h3>Earnings surprise, last ${(o.eq||[]).length} quarters</h3>
+ ${epsBars(o)}
+ <h3>Why it scored ${o.sc.toFixed(0)}</h3>
+ <table><thead><tr><th>Signal</th><th class="n">vs peers</th><th class="n">Weight</th><th class="n">Points</th></tr></thead><tbody>${rows}
+ <tr class="grp"><td colspan="3">Neutral 50 plus points</td><td class="n">${o.sc.toFixed(1)}</td></tr></tbody></table>
+ <p class="note">"vs peers" is standard deviations from the middle of the list, blended with the sector where it has enough companies.</p>
+ ${divBlock(o)}
+ <h3>Headlines scored</h3>
+ <ul class="news">${(o.news||[]).slice().sort((a,b)=>a[0]-b[0]).map(([d,s,t])=>`<li><time>${dt(-d)}</time><span>${esc(t)}</span><span class="n ${s>0.05?'pos':s<-0.05?'neg':''}">${fmt(+s,1)}</span></li>`).join('')}</ul>`;
+ priceChart(o);
+ for(const b of document.querySelectorAll('.pick'))b.setAttribute('aria-current',b.dataset.t===sel);
+}
+function sectors(){const v=$('sector').value;$('sector').innerHTML='<option value="">All sectors</option>'+[...new Set(DATA.stocks.map(o=>o.s))].sort().map(s=>`<option${s===v?' selected':''}>${esc(s)}</option>`).join('')}
+function save(){try{localStorage.setItem('sb-w2',JSON.stringify(W))}catch(e){}}
+function asof(){setBase();const d=base.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});$('asof').textContent=DATA.asof?`${DATA.stocks.length} stocks from ${DATA.source||'live data'}, updated ${d}. Prices are the latest close.`:`Sample data for ${DATA.stocks.length} fictional companies, scored ${d}. No real tickers, prices or headlines.`}
+
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;preset=b.dataset.p;W=PRE[preset].slice();save();presets();weights();render()});
+$('weights').addEventListener('input',e=>{if(e.target.type!=='range')return;const i=+e.target.id.slice(1);W[i]=+e.target.value;$('o'+i).textContent=W[i];preset=Object.keys(PRE).find(k=>PRE[k].join()===W.join())||null;save();presets();render()});
+$('list').addEventListener('click',e=>{if(e.target.id==='more'){showAll=true;render();return}const b=e.target.closest('.pick');if(!b)return;sel=b.dataset.t;render();if(innerWidth<=900)$('det').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
+['q','sector','minr','conf','div','sort'].forEach(id=>$(id).addEventListener('input',render));
+$('load').addEventListener('click',()=>{try{const d=JSON.parse($('json').value);if(!d||!Array.isArray(d.stocks)||!d.stocks.length)throw new Error('Expected {"stocks":[...]} from score.py');d.stocks.forEach((o,i)=>{if(!o.t||!o.groups)throw new Error('Stock '+(i+1)+' has no ticker or groups')});DATA=d;delete PRE.Fitted;if(d.fitted&&d.fitted.weights)PRE.Fitted=G.map(g=>+d.fitted.weights[g]||0);sel=null;sectors();presets();asof();render();$('jmsg').textContent='Loaded '+d.stocks.length+' stocks.'}catch(err){$('jmsg').textContent='Could not load: '+err.message}});
+$('reset').addEventListener('click',()=>{DATA=SAMPLE;$('json').value='';sel=null;sectors();presets();asof();render();$('jmsg').textContent='Sample restored.'});
+presets();weights();sectors();asof();render();
+if(innerWidth<600)$('wdet').open=false;
+}
+</script>
+</body>
+</html>

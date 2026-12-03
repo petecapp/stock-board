@@ -1,0 +1,5 @@
+yfinance>=1.8
+pandas>=2.2
+requests>=2.32
+lxml>=5.0
+vaderSentiment==3.3.2

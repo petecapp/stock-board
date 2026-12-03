@@ -1,0 +1,47 @@
+name: Daily update
+
+on:
+  schedule:
+    - cron: "17 11 * * 1-5"   # weekdays 11:17 UTC = 5:17 a.m. Chicago (6:17 in summer), before the open
+  workflow_dispatch:          # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: write   # save monthly history back to the repo
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Fetch, score and build
+        run: python pipeline.py
+        env:
+          WATCHLIST: ${{ vars.WATCHLIST }}   # optional: set a repo variable to limit the list
+      - name: Save history
+        run: |
+          git config user.name "signal-board-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "History update $(date -u +%F)"
+          git push
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
