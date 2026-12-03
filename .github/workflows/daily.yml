@@ -45,5 +45,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
+      - name: Let the upload register   # deploy-pages sometimes looks before GitHub lists the new bundle
+        run: sleep 20
       - id: deploy
         uses: actions/deploy-pages@v4
