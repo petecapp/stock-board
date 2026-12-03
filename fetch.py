@@ -232,6 +232,8 @@ def fetch_one(sym, name, sector, spy):
         "news": news,
         "roe": roe * 100 if roe is not None else None, "gross_margin": gm * 100 if gm is not None else None,
         "debt_to_equity": de / 100 if de is not None else None, "fwd_pe": num(info.get("forwardPE")),
+        "tgt_mean": num(info.get("targetMeanPrice")), "tgt_high": num(info.get("targetHighPrice")),
+        "tgt_low": num(info.get("targetLowPrice")), "n_analysts": num(info.get("numberOfAnalystOpinions")),
         "days_since_report": (TODAY - last_date).days if last_date else None, "days_to_report": next_report,
         "dv": round(dv, 4), "fq": fq, "po": round(po * 100) if po is not None else None, "ex": ex, "yg": yg, "dc": dc,
     }

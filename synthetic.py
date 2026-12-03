@@ -59,6 +59,10 @@ def make(seed):
             "roe": round(roe, 1), "gross_margin": round(clip(40 + quality * 8 + rng.gauss(0, 10), 12, 80), 1),
             "debt_to_equity": round(clip(rng.gauss(.8 - quality * .2, .5), .05, 3.5), 2),
             "fwd_pe": round(SECTOR_PE[x["s"]] * math.exp(rng.gauss(quality * .08, .25)), 1) if x["ea"] > 0 else None,
+            "tgt_mean": round(x["p"] * (1 + clip(.08 + quality * .06 + rng.gauss(0, .07), -.25, .6)), 2),
+            "tgt_high": round(x["p"] * (1 + clip(.25 + quality * .08 + vol * .6 + rng.gauss(0, .08), 0, 1.2)), 2),
+            "tgt_low": round(x["p"] * (1 - clip(.15 + vol * .3 + rng.gauss(0, .05), .02, .6)), 2),
+            "n_analysts": rng.randint(9, 38),
             "days_since_report": x["ds"], "days_to_report": x["dn"],
             **{k: x.get(k) for k in ("dv", "fq", "po", "ex", "yg", "dc")},
         })

@@ -64,6 +64,13 @@ input[type=range]{grid-column:1/-1;width:100%;height:28px;accent-color:var(--up)
 .yd small{display:block;font-size:13px;color:var(--mut)}
 .yd.none,.dvm.none{color:var(--mut)}
 .dvm{display:none;font-size:12px;color:var(--up);white-space:nowrap;font-variant-numeric:tabular-nums}
+.upl{display:block;text-align:center;font-size:12px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums;margin-top:2px}
+.rng{position:relative;height:34px;margin:22px 0 26px}
+.rng .ln{position:absolute;top:15px;height:4px;background:var(--rule);border-radius:2px}
+.rng .tg{position:absolute;top:10px;height:14px;background:color-mix(in srgb,var(--up) 35%,transparent);border-radius:3px}
+.rng .mk{position:absolute;top:4px;width:2px;height:26px;background:var(--ink)}
+.rng .mk.m{background:var(--up)}
+.rng span{position:absolute;font-size:12px;color:var(--mut);white-space:nowrap;transform:translateX(-50%)}
 .rt{font-size:13px;font-weight:600;border-radius:6px;padding:3px 0;text-align:center;white-space:nowrap}
 .r5{background:var(--up);color:var(--panel)}.r4{background:color-mix(in srgb,var(--up) 22%,transparent)}.r3{background:color-mix(in srgb,var(--mut) 20%,transparent)}.r2{background:color-mix(in srgb,var(--dn) 22%,transparent)}.r1{background:var(--dn);color:#fff}
 .empty{padding:28px 14px;color:var(--mut)}
@@ -126,8 +133,9 @@ code{overflow-wrap:anywhere}
     <select id="sector" aria-label="Sector"></select>
     <select id="minr" aria-label="Rating filter"><option value="0">All ratings</option><option value="4">Buy or better</option><option value="2">Sell or worse</option></select>
     <select id="conf" aria-label="Confidence filter"><option value="0">Any confidence</option><option value="2">Medium or high</option><option value="3">High only</option></select>
+    <select id="pot" aria-label="Upside filter"><option value="any">Any upside</option><option value="max">Max gain potential</option><option value="20">Analyst upside 20%+</option><option value="30">Analyst upside 30%+</option></select>
     <select id="div" aria-label="Dividend filter"><option value="all">All stocks</option><option value="pay">Pays a dividend</option><option value="y3">Yield 3% or more</option><option value="none">No dividend</option></select>
-    <select id="sort" aria-label="Sort by"><option value="sc">Sort by score</option><option value="yd">Sort by dividend yield</option><option value="dv">Sort by dividend amount</option></select>
+    <select id="sort" aria-label="Sort by"><option value="sc">Sort by score</option><option value="yd">Sort by dividend yield</option><option value="dv">Sort by dividend amount</option><option value="up">Sort by analyst upside</option><option value="bc">Sort by best-case upside</option></select>
    </div>
   </section>
 
@@ -156,6 +164,7 @@ code{overflow-wrap:anywhere}
   <div>
    <h3>How the score works</h3>
    <p>Fifteen signals are measured for every stock, then ranked against the whole list and against sector peers, so a 10% growth rate means something different for a utility than for a chip maker. Signals form six groups. Your weights combine the groups, and the score is 50 plus each group's points: 50 is average, 70 is about one standard deviation better than the rest of the list.</p>
+   <p>"Max gain potential" shows Buy-rated stocks whose analysts' average one-year target is at least 15% above today's price, sorted by that upside. Bigger upside usually comes with bigger swings, so check the typical range on each stock.</p>
    <p>Ratings: 70+ Strong buy, 58+ Buy, 42+ Hold, 30+ Sell, below 30 Strong sell. Confidence drops when data is missing, when groups disagree, or when a report is due within 10 days.</p>
   </div>
   <div>
@@ -180,7 +189,7 @@ const GD={earn:['Earnings','Surprise size against the company\'s own history, th
  qv:['Quality and value','Return on equity, margins, debt and forward earnings yield compared with sector peers.'],
  risk:['Low volatility','Steadier stocks have historically done better per unit of risk.']};
 const G=Object.keys(GD);
-const PRE={'Research default':[4,3,3,2,2,1],'Earnings-led':[5,3,1,1,1,0],'Trend follower':[2,3,5,2,0,0],'News-led':[2,2,2,5,1,0],'Quality and income':[2,1,1,1,5,4]};
+const PRE={'Research default':[4,3,3,2,2,1],'Earnings-led':[5,3,1,1,1,0],'Trend follower':[2,3,5,2,0,0],'News-led':[2,2,2,5,1,0],'Quality and income':[2,1,1,1,5,4],'Max growth':[4,4,5,2,0,0]};
 let SAMPLE,DATA;
 try{SAMPLE=JSON.parse(document.getElementById('data').textContent)}catch(e){SAMPLE={stocks:[]}}
 DATA=SAMPLE;
@@ -196,6 +205,8 @@ let base=today;
 const setBase=()=>{const a=DATA.asof&&/^\d{4}-\d{2}-\d{2}$/.test(DATA.asof)?DATA.asof.split('-').map(Number):null;base=a?new Date(a[0],a[1]-1,a[2]):today};
 const dt=d=>{const x=new Date(base.getFullYear(),base.getMonth(),base.getDate()+d);return x.toLocaleDateString('en-US',{month:'short',day:'numeric'})};
 const yld=o=>(+o.dv>0&&+o.p>0)?o.dv/o.p*100:0;
+const upm=o=>(+o.tgt_mean>0&&+o.p>0)?(o.tgt_mean/o.p-1)*100:null;
+const uph=o=>(+o.tgt_high>0&&+o.p>0)?(o.tgt_high/o.p-1)*100:null;
 const PER={Monthly:12,Quarterly:4,Semiannual:2,Annual:1};
 const RT=[[70,'Strong buy',5],[58,'Buy',4],[42,'Hold',3],[30,'Sell',2],[-1,'Strong sell',1]];
 $('gdesc').innerHTML=G.map(g=>`<li><b>${GD[g][0]}.</b> ${GD[g][1]}</li>`).join('');
@@ -240,10 +251,13 @@ function weights(){$('weights').innerHTML=G.map((g,i)=>`<label for="w${i}">${GD[
 function render(){
  const all=scoreAll().sort((a,b)=>b.sc-a.sc);
  all.forEach((o,i)=>o.rank=i+1);
- const q=$('q').value.trim().toLowerCase(),sec=$('sector').value,mr=+$('minr').value,mc=+$('conf').value,dvf=$('div').value;
+ const pf=$('pot').value,q=$('q').value.trim().toLowerCase(),sec=$('sector').value,mr=+$('minr').value,mc=+$('conf').value,dvf=$('div').value;
  const vis=all.filter(o=>(!q||o.t.toLowerCase().includes(q)||o.n.toLowerCase().includes(q))&&(!sec||o.s===sec)&&(mr===0||(mr===4?o.rc>=4:o.rc<=2))&&o.conf>=mc
-  &&(dvf==='all'||(dvf==='pay'&&yld(o)>0)||(dvf==='y3'&&yld(o)>=3)||(dvf==='none'&&!yld(o))));
+  &&(dvf==='all'||(dvf==='pay'&&yld(o)>0)||(dvf==='y3'&&yld(o)>=3)||(dvf==='none'&&!yld(o)))
+  &&(pf==='any'||(pf==='max'?(o.rc>=4&&(upm(o)??-99)>=15):(upm(o)??-99)>=+pf)));
  if($('sort').value==='yd')vis.sort((a,b)=>yld(b)-yld(a)||b.sc-a.sc);
+ if($('sort').value==='up')vis.sort((a,b)=>(upm(b)??-999)-(upm(a)??-999));
+ if($('sort').value==='bc')vis.sort((a,b)=>(uph(b)??-999)-(uph(a)??-999));
  if($('sort').value==='dv')vis.sort((a,b)=>(+b.dv||0)-(+a.dv||0)||b.sc-a.sc);
  const buys=all.filter(o=>o.rc>=4),hc=buys.filter(o=>o.conf===3).length,sells=all.filter(o=>o.rc<=2).length,soon=all.filter(o=>o.dn!=null&&o.dn<=10).length;
  const payers=all.filter(o=>yld(o)>0),hy=payers.slice().sort((a,b)=>yld(b)-yld(a))[0],top=all[0];
@@ -252,6 +266,7 @@ function render(){
   [buys.length+' of '+all.length,'Rated Buy or better, '+hc+' with high confidence'],
   [sells+' of '+all.length,'Rated Sell or worse'],
   [String(soon),'Report earnings within 10 days'],
+  ...(()=>{const c=buys.filter(o=>upm(o)!=null).sort((a,b)=>upm(b)-upm(a))[0];return c?[[esc(c.t)+' '+fmt(upm(c),0)+'%','Most analyst upside among Buy-rated']]:[]})(),
   [payers.length+' of '+all.length,hy?'Pay dividends; top yield '+esc(hy.t)+' '+yld(hy).toFixed(1)+'%':'Pay dividends']
  ].map(k=>`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join(''):'';
  const shown=showAll?vis:vis.slice(0,60);
@@ -261,7 +276,7 @@ function render(){
    if(p.pts>0){const ww=Math.min(w,100-R);segs+=`<span class="seg u" style="left:${R}%;width:${ww}%" title="${GD[p.g][0]}: ${fmt(p.pts)} pts"></span>`;R+=ww}
    else{const ww=Math.min(w,L);L-=ww;segs+=`<span class="seg d" style="left:${L}%;width:${ww}%" title="${GD[p.g][0]}: ${fmt(p.pts)} pts"></span>`}}
   const y=yld(o);
-  return `<button type="button" class="pick" data-t="${esc(o.t)}" aria-current="${o.t===sel}"><span class="rk">${o.rank}</span><span><span class="tk">${esc(o.t)}</span><span class="nm">${esc(o.n)}</span><span class="dvm${y?'':' none'}">${y?'$'+(+o.dv).toFixed(2)+', '+y.toFixed(1)+'%':'No div.'}</span></span><span class="bar" aria-hidden="true">${segs}</span><span class="yd${y?'':' none'}">${y?'$'+(+o.dv).toFixed(2)+'/yr<small>'+y.toFixed(1)+'% '+esc(String(o.fq||'Quarterly').replace('Semiannual','Semi').replace('Quarterly','Qtrly'))+'</small>':'None'}</span><span class="sc">${o.sc.toFixed(0)}</span><span class="rt r${o.rc}">${o.rl}</span></button>`}).join('')
+  return `<button type="button" class="pick" data-t="${esc(o.t)}" aria-current="${o.t===sel}"><span class="rk">${o.rank}</span><span><span class="tk">${esc(o.t)}</span><span class="nm">${esc(o.n)}</span><span class="dvm${y?'':' none'}">${y?'$'+(+o.dv).toFixed(2)+', '+y.toFixed(1)+'%':'No div.'}</span></span><span class="bar" aria-hidden="true">${segs}</span><span class="yd${y?'':' none'}">${y?'$'+(+o.dv).toFixed(2)+'/yr<small>'+y.toFixed(1)+'% '+esc(String(o.fq||'Quarterly').replace('Semiannual','Semi').replace('Quarterly','Qtrly'))+'</small>':'None'}</span><span class="sc">${o.sc.toFixed(0)}</span><span><span class="rt r${o.rc}" style="display:block">${o.rl}</span><span class="upl">${upm(o)!=null?fmt(upm(o),0)+'% target':''}</span></span></button>`}).join('')
   :'<p class="empty">No stocks match these filters. Clear the search or loosen a filter.</p>';
  if(vis.length>shown.length)$('list').insertAdjacentHTML('beforeend',`<button type="button" class="chip" id="more" style="margin:12px 14px">Show all ${vis.length} stocks</button>`);
  if(!sel||!all.find(o=>o.t===sel))sel=top?top.t:null;
@@ -290,6 +305,23 @@ function epsBars(o){
  if(!q.length)return '<p class="note">No earnings history.</p>';
  const mx=Math.max(5,...q.map(Math.abs));
  return `<div class="eps">${q.map((v,i)=>`<div><div class="col"><span style="height:${Math.max(2,Math.abs(v)/mx*100)}%;background:${v>=0?'var(--up)':'var(--dn)'}"></span></div>${fmt(v,0)}%<br>${i===q.length-1?'Latest':'Q−'+(q.length-1-i)}</div>`).join('')}</div>`;
+}
+function upBlock(o){
+ const m=upm(o),h=uph(o),p=+o.p;
+ const v=+o.vol||null,lo1=v?p*Math.exp(-v/100):null,hi1=v?p*Math.exp(v/100):null;
+ if(m==null&&!v)return '';
+ const vals=[p,o.tgt_low,o.tgt_high,lo1,hi1].map(Number).filter(x=>x>0);
+ const a=Math.min(...vals),b=Math.max(...vals),X=x=>((x-a)/(b-a||1)*92+4).toFixed(1);
+ const lowp=+o.tgt_low>0?(o.tgt_low/p-1)*100:null;
+ return `<h3>Upside for the year</h3>
+ <table><tbody>
+ ${m!=null?`<tr><td>Analysts' average target</td><td class="n">$${(+o.tgt_mean).toFixed(2)}</td><td class="n ${m>=0?'pos':'neg'}">${fmt(m,0)}%</td></tr>`:''}
+ ${h!=null?`<tr><td>Highest target (best case)</td><td class="n">$${(+o.tgt_high).toFixed(2)}</td><td class="n ${h>=0?'pos':'neg'}">${fmt(h,0)}%</td></tr>`:''}
+ ${lowp!=null?`<tr><td>Lowest target</td><td class="n">$${(+o.tgt_low).toFixed(2)}</td><td class="n ${lowp>=0?'pos':'neg'}">${fmt(lowp,0)}%</td></tr>`:''}
+ ${v?`<tr><td>Typical 1-year range (${v.toFixed(0)}% volatility)</td><td class="n" colspan="2">$${lo1.toFixed(0)} to $${hi1.toFixed(0)}</td></tr>`:''}
+ </tbody></table>
+ <div class="rng" aria-hidden="true">${v?`<div class="ln" style="left:${X(lo1)}%;width:${X(hi1)-X(lo1)}%"></div>`:''}${+o.tgt_low>0&&+o.tgt_high>0?`<div class="tg" style="left:${X(o.tgt_low)}%;width:${X(o.tgt_high)-X(o.tgt_low)}%"></div>`:''}<div class="mk" style="left:${X(p)}%"></div><span style="left:${X(p)}%;top:-18px">Now</span>${m!=null?`<div class="mk m" style="left:${X(+o.tgt_mean)}%"></div><span style="left:${X(+o.tgt_mean)}%;top:32px">Avg target</span>`:''}</div>
+ <p class="note">${o.n_analysts?Math.round(o.n_analysts)+' analysts. ':''}Shaded band: lowest to highest target. Grey line: where the price lands in about two of three years at this volatility. Analyst targets tend to run optimistic.</p>`;
 }
 function divBlock(o){
  const y=yld(o);
@@ -331,6 +363,7 @@ function detail(o){
  <table><thead><tr><th>Signal</th><th class="n">vs peers</th><th class="n">Weight</th><th class="n">Points</th></tr></thead><tbody>${rows}
  <tr class="grp"><td colspan="3">Neutral 50 plus points</td><td class="n">${o.sc.toFixed(1)}</td></tr></tbody></table>
  <p class="note">"vs peers" is standard deviations from the middle of the list, blended with the sector where it has enough companies.</p>
+ ${upBlock(o)}
  ${divBlock(o)}
  <h3>Headlines scored</h3>
  <ul class="news">${(o.news||[]).slice().sort((a,b)=>a[0]-b[0]).map(([d,s,t])=>`<li><time>${dt(-d)}</time><span>${esc(t)}</span><span class="n ${s>0.05?'pos':s<-0.05?'neg':''}">${fmt(+s,1)}</span></li>`).join('')}</ul>`;
@@ -344,6 +377,7 @@ function asof(){setBase();const d=base.toLocaleDateString('en-US',{weekday:'long
 $('presets').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;preset=b.dataset.p;W=PRE[preset].slice();save();presets();weights();render()});
 $('weights').addEventListener('input',e=>{if(e.target.type!=='range')return;const i=+e.target.id.slice(1);W[i]=+e.target.value;$('o'+i).textContent=W[i];preset=Object.keys(PRE).find(k=>PRE[k].join()===W.join())||null;save();presets();render()});
 $('list').addEventListener('click',e=>{if(e.target.id==='more'){showAll=true;render();return}const b=e.target.closest('.pick');if(!b)return;sel=b.dataset.t;render();if(innerWidth<=900)$('det').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
+$('pot').addEventListener('input',()=>{if($('pot').value==='max')$('sort').value='up';render()});
 ['q','sector','minr','conf','div','sort'].forEach(id=>$(id).addEventListener('input',render));
 $('load').addEventListener('click',()=>{try{const d=JSON.parse($('json').value);if(!d||!Array.isArray(d.stocks)||!d.stocks.length)throw new Error('Expected {"stocks":[...]} from score.py');d.stocks.forEach((o,i)=>{if(!o.t||!o.groups)throw new Error('Stock '+(i+1)+' has no ticker or groups')});DATA=d;delete PRE.Fitted;if(d.fitted&&d.fitted.weights)PRE.Fitted=G.map(g=>+d.fitted.weights[g]||0);sel=null;sectors();presets();asof();render();$('jmsg').textContent='Loaded '+d.stocks.length+' stocks.'}catch(err){$('jmsg').textContent='Could not load: '+err.message}});
 $('reset').addEventListener('click',()=>{DATA=SAMPLE;$('json').value='';sel=null;sectors();presets();asof();render();$('jmsg').textContent='Sample restored.'});
