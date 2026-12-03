@@ -135,7 +135,6 @@ code{overflow-wrap:anywhere}
     <select id="conf" aria-label="Confidence filter"><option value="0">Any confidence</option><option value="2">Medium or high</option><option value="3">High only</option></select>
     <select id="pot" aria-label="Upside filter"><option value="any">Any upside</option><option value="max">Max gain potential</option><option value="20">Analyst upside 20%+</option><option value="30">Analyst upside 30%+</option></select>
     <select id="div" aria-label="Dividend filter"><option value="all">All stocks</option><option value="pay">Pays a dividend</option><option value="y3">Yield 3% or more</option><option value="none">No dividend</option></select>
-    <select id="sort" aria-label="Sort by"><option value="sc">Sort by score</option><option value="yd">Sort by dividend yield</option><option value="dv">Sort by dividend amount</option><option value="up">Sort by analyst upside</option><option value="bc">Sort by best-case upside</option></select>
    </div>
   </section>
 
@@ -164,7 +163,7 @@ code{overflow-wrap:anywhere}
   <div>
    <h3>How the score works</h3>
    <p>Fifteen signals are measured for every stock, then ranked against the whole list and against sector peers, so a 10% growth rate means something different for a utility than for a chip maker. Signals form six groups. Your weights combine the groups, and the score is 50 plus each group's points: 50 is average, 70 is about one standard deviation better than the rest of the list.</p>
-   <p>"Max gain potential" shows Buy-rated stocks whose analysts' average one-year target is at least 15% above today's price, sorted by that upside. Bigger upside usually comes with bigger swings, so check the typical range on each stock.</p>
+   <p>"Max gain potential" shows Buy-rated stocks whose analysts' average one-year target is at least 15% above today's price. Every filter keeps the list in score order, most favored first. Bigger upside usually comes with bigger swings, so check the typical range on each stock.</p>
    <p>Ratings: 70+ Strong buy, 58+ Buy, 42+ Hold, 30+ Sell, below 30 Strong sell. Confidence drops when data is missing, when groups disagree, or when a report is due within 10 days.</p>
   </div>
   <div>
@@ -255,10 +254,6 @@ function render(){
  const vis=all.filter(o=>(!q||o.t.toLowerCase().includes(q)||o.n.toLowerCase().includes(q))&&(!sec||o.s===sec)&&(mr===0||(mr===4?o.rc>=4:o.rc<=2))&&o.conf>=mc
   &&(dvf==='all'||(dvf==='pay'&&yld(o)>0)||(dvf==='y3'&&yld(o)>=3)||(dvf==='none'&&!yld(o)))
   &&(pf==='any'||(pf==='max'?(o.rc>=4&&(upm(o)??-99)>=15):(upm(o)??-99)>=+pf)));
- if($('sort').value==='yd')vis.sort((a,b)=>yld(b)-yld(a)||b.sc-a.sc);
- if($('sort').value==='up')vis.sort((a,b)=>(upm(b)??-999)-(upm(a)??-999));
- if($('sort').value==='bc')vis.sort((a,b)=>(uph(b)??-999)-(uph(a)??-999));
- if($('sort').value==='dv')vis.sort((a,b)=>(+b.dv||0)-(+a.dv||0)||b.sc-a.sc);
  const buys=all.filter(o=>o.rc>=4),hc=buys.filter(o=>o.conf===3).length,sells=all.filter(o=>o.rc<=2).length,soon=all.filter(o=>o.dn!=null&&o.dn<=10).length;
  const payers=all.filter(o=>yld(o)>0),hy=payers.slice().sort((a,b)=>yld(b)-yld(a))[0],top=all[0];
  $('kpis').innerHTML=top?[
@@ -377,8 +372,7 @@ function asof(){setBase();const d=base.toLocaleDateString('en-US',{weekday:'long
 $('presets').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;preset=b.dataset.p;W=PRE[preset].slice();save();presets();weights();render()});
 $('weights').addEventListener('input',e=>{if(e.target.type!=='range')return;const i=+e.target.id.slice(1);W[i]=+e.target.value;$('o'+i).textContent=W[i];preset=Object.keys(PRE).find(k=>PRE[k].join()===W.join())||null;save();presets();render()});
 $('list').addEventListener('click',e=>{if(e.target.id==='more'){showAll=true;render();return}const b=e.target.closest('.pick');if(!b)return;sel=b.dataset.t;render();if(innerWidth<=900)$('det').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
-$('pot').addEventListener('input',()=>{if($('pot').value==='max')$('sort').value='up';render()});
-['q','sector','minr','conf','div','sort'].forEach(id=>$(id).addEventListener('input',render));
+['q','sector','minr','conf','div','pot'].forEach(id=>$(id).addEventListener('input',render));
 $('load').addEventListener('click',()=>{try{const d=JSON.parse($('json').value);if(!d||!Array.isArray(d.stocks)||!d.stocks.length)throw new Error('Expected {"stocks":[...]} from score.py');d.stocks.forEach((o,i)=>{if(!o.t||!o.groups)throw new Error('Stock '+(i+1)+' has no ticker or groups')});DATA=d;delete PRE.Fitted;if(d.fitted&&d.fitted.weights)PRE.Fitted=G.map(g=>+d.fitted.weights[g]||0);sel=null;sectors();presets();asof();render();$('jmsg').textContent='Loaded '+d.stocks.length+' stocks.'}catch(err){$('jmsg').textContent='Could not load: '+err.message}});
 $('reset').addEventListener('click',()=>{DATA=SAMPLE;$('json').value='';sel=null;sectors();presets();asof();render();$('jmsg').textContent='Sample restored.'});
 presets();weights();sectors();asof();render();
