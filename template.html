@@ -10,10 +10,10 @@
 /* VOICE work: a quant desk's morning sheet, dense and exact
    IDEA a broker's ranked research sheet where every rating shows its working and its trend
    PICTURE the leaderboard: each stock a diverging bar of signal-group points; detail shows the price trend with 50/200-day averages
-   COLOUR ice ground, deep ink, teal for points gained, hot pink for points lost
+   COLOUR white ground with light grey rules, deep ink, teal for points gained, hot pink for points lost
    TYPE Space Grotesk 500/700 display + Inter text
    LAYOUT laptop: title and key figures, controls, ranked list left, sticky detail right; phone: stacked in that order */
-:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--panel:light-dark(#ffffff,#0b2f3d);--ink:light-dark(#06222e,#e6f4f8);--mut:light-dark(#4a6470,#9dbac4);--rule:light-dark(#b9d6e0,#1d4553);--up:light-dark(#0b7d8c,#4fd1d9);--dn:light-dark(#e0186a,#ff5b98);--acc:#ff2e7e;--sel:light-dark(#c9e8f1,#123d4d)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#06222e);--panel:light-dark(#ffffff,#0b2f3d);--ink:light-dark(#06222e,#e6f4f8);--mut:light-dark(#5b6470,#9dbac4);--rule:light-dark(#dcdfe3,#1d4553);--up:light-dark(#0b7d8c,#4fd1d9);--dn:light-dark(#e0186a,#ff5b98);--acc:#ff2e7e;--sel:light-dark(#f0f1f3,#123d4d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -96,7 +96,7 @@ svg text{font:12px Inter,sans-serif;fill:var(--mut)}
 table{width:100%;border-collapse:collapse;font-size:14px;margin:4px 0 6px}
 th,td{padding:6px 4px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
 th{font-weight:500;color:var(--mut);font-size:13px}
-tr.grp td{font-weight:600;border-top:1px solid var(--ink)}
+tr.grp td{font-weight:600;border-top:2px solid var(--rule)}
 tr.sub td{color:var(--mut);font-size:13px;padding-left:12px}
 tr.sub td:first-child{padding-left:14px}
 .pos{color:var(--up);font-weight:600}.neg{color:var(--dn);font-weight:600}
