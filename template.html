@@ -43,6 +43,23 @@ input[type=range]{grid-column:1/-1;width:100%;height:28px;accent-color:var(--up)
 .filters{margin-top:12px}
 .filters input,.filters select{font:16px Inter,sans-serif;min-height:44px;padding:0 10px;border:1px solid var(--edge);border-radius:8px;background:var(--bg);color:var(--ink)}
 .filters input{flex:1 1 12em}
+.scroll{overflow-x:auto}
+.top{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:16px 16px 12px;margin-bottom:14px}
+.top h2{margin-bottom:2px}
+.tt{margin:10px 0 8px;font-size:15px}
+.tt th{white-space:nowrap}
+.tt tbody tr{cursor:pointer}
+.tt tbody tr:hover{background:color-mix(in srgb,var(--sel) 70%,transparent)}
+.tt tbody tr[aria-current=true]{background:var(--sel)}
+.tt td{vertical-align:middle;padding:8px 6px}
+.tt .tk{display:inline;font-size:16px}
+.tt .nm{display:block}
+.pm{display:none;font-size:12px;color:var(--mut);white-space:nowrap}
+.pot{display:flex;align-items:center;gap:8px;min-width:9em}
+.pot b{font:700 17px "Space Grotesk",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums;min-width:3.6em;text-align:right}
+.pot i{display:block;height:12px;border-radius:2px;background:var(--up)}
+.pot i.dvb{background:color-mix(in srgb,var(--up) 45%,transparent)}
+.pot span{display:flex;flex:1;min-width:0}
 .main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
 .list{background:var(--panel);border:1px solid var(--edge);border-radius:10px;overflow:hidden}
 .lhead,.pick{display:grid;grid-template-columns:2.2em minmax(0,10.5em) minmax(0,1fr) 6.4em 3em 6.6em;gap:10px;align-items:center;padding:8px 14px}
@@ -110,8 +127,8 @@ details.load{margin-top:18px;background:var(--panel);border:1px solid var(--edge
 summary{cursor:pointer;font-weight:600;min-height:28px}
 textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--edge);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px;margin:8px 0}
 code{overflow-wrap:anywhere}
-@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.det{position:static;max-height:none}}
-@media(max-width:600px){.lhead,.pick{grid-template-columns:1.4em 5.4em minmax(0,1fr) 2.2em 5.2em;gap:6px;padding:8px 10px}.nm,.yd{display:none}.dvm{display:block}.px{display:block;margin:0;font-size:13px}.rt{font-size:12px}.sc{font-size:17px}table{font-size:13px}}
+@media(max-width:900px){.hm{display:none}.pot{min-width:7em}.main{grid-template-columns:minmax(0,1fr)}.det{position:static;max-height:none}}
+@media(max-width:600px){.hs{display:none}.tt .pm{display:block;white-space:normal}.tt th{white-space:normal}.tt{font-size:13px}.tt .nm{display:none}.pot{min-width:0}.pot span{display:none}.pot b{font-size:15px;min-width:0}.lhead,.pick{grid-template-columns:1.4em 5.4em minmax(0,1fr) 2.2em 5.2em;gap:6px;padding:8px 10px}.nm,.yd{display:none}.dvm{display:block}.px{display:block;margin:0;font-size:13px}.rt{font-size:12px}.sc{font-size:17px}table{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.seg{transition:left .35s ease,width .35s ease}}
 </style>
 </head>
@@ -137,6 +154,13 @@ code{overflow-wrap:anywhere}
     <select id="pot" aria-label="Upside filter"><option value="any">Any upside</option><option value="max">Max gain potential</option><option value="20">Analyst upside 20%+</option><option value="30">Analyst upside 30%+</option></select>
     <select id="div" aria-label="Dividend filter"><option value="all">All stocks</option><option value="pay">Pays a dividend</option><option value="y3">Yield 3% or more</option><option value="none">No dividend</option></select>
    </div>
+  </section>
+
+  <section class="top" aria-labelledby="toph">
+   <h2 id="toph">Top 10 to buy for the year</h2>
+   <p class="note" id="topn">Buy-rated stocks with the biggest potential one-year return: upside to the analysts' average price target plus the dividend.</p>
+   <div class="scroll"><table class="tt"><thead><tr><th>#</th><th>Stock</th><th class="n hs">Price</th><th class="n">Score</th><th class="n hs">Target upside</th><th class="n hs">Dividend</th><th>Potential 1-year return</th><th class="n hs hm">$1,000 could become</th></tr></thead><tbody id="top10"></tbody></table></div>
+   <p class="note">Potential return is what analysts expect, not a promise: their targets tend to run high, and higher upside usually means bigger swings. Click a row to see the stock's details.</p>
   </section>
 
   <div class="main">
@@ -276,6 +300,7 @@ function render(){
   :'<p class="empty">No stocks match these filters. Clear the search or loosen a filter.</p>';
  if(vis.length>shown.length)$('list').insertAdjacentHTML('beforeend',`<button type="button" class="chip" id="more" style="margin:12px 14px">Show all ${vis.length} stocks</button>`);
  if(!sel||!all.find(o=>o.t===sel))sel=top?top.t:null;
+ topTen(all);
  detail(all.find(o=>o.t===sel));
 }
 
@@ -301,6 +326,16 @@ function epsBars(o){
  if(!q.length)return '<p class="note">No earnings history.</p>';
  const mx=Math.max(5,...q.map(Math.abs));
  return `<div class="eps">${q.map((v,i)=>`<div><div class="col"><span style="height:${Math.max(2,Math.abs(v)/mx*100)}%;background:${v>=0?'var(--up)':'var(--dn)'}"></span></div>${fmt(v,0)}%<br>${i===q.length-1?'Latest':'Q−'+(q.length-1-i)}</div>`).join('')}</div>`;
+}
+function topTen(all){
+ const c=all.filter(o=>o.rc>=4&&upm(o)!=null).map(o=>({o,u:upm(o),y:yld(o),tot:upm(o)+yld(o)})).sort((a,b)=>b.tot-a.tot).slice(0,10);
+ const mx=Math.max(1,...c.map(x=>x.tot));
+ $('top10').innerHTML=c.length?c.map((x,i)=>{const o=x.o;
+  const uw=Math.max(0,x.u)/mx*100,yw=x.y/mx*100;
+  return `<tr data-t="${esc(o.t)}" aria-current="${o.t===sel}"><td class="rk">${i+1}</td><td><span class="tk">${esc(o.t)}</span><span class="nm">${esc(o.n)}</span><span class="pm">$${(+o.p).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}, ${fmt(x.u,0)}% target${x.y?', '+x.y.toFixed(1)+'% div':''}</span></td><td class="n hs">$${(+o.p).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td class="n"><b>${o.sc.toFixed(0)}</b></td><td class="n hs ${x.u>=0?'pos':'neg'}">${fmt(x.u,1)}%</td><td class="n hs">${x.y?x.y.toFixed(1)+'%':'—'}</td><td><div class="pot"><b>${fmt(x.tot,1)}%</b><span title="Price upside ${fmt(x.u,1)}%, dividend ${x.y.toFixed(1)}%"><i style="width:${uw}%"></i><i class="dvb" style="width:${yw}%"></i></span></div></td><td class="n hs hm">$${Math.round(1000*(1+x.tot/100)).toLocaleString('en-US')}</td></tr>`}).join('')
+  :'<tr><td colspan="8" class="empty">No Buy-rated stocks with analyst targets under these weights.</td></tr>';
+ const n=all.filter(o=>o.rc>=4&&upm(o)!=null).length;
+ $('topn').textContent=`Of ${n} Buy-rated stock${n===1?'':'s'} with analyst targets, the ${Math.min(10,n)} with the biggest potential one-year return: upside to the analysts' average price target plus the dividend. Dark bar: price upside. Light bar: dividend.`;
 }
 function upBlock(o){
  const m=upm(o),h=uph(o),p=+o.p;
@@ -372,6 +407,7 @@ function asof(){setBase();const d=base.toLocaleDateString('en-US',{weekday:'long
 
 $('presets').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;preset=b.dataset.p;W=PRE[preset].slice();save();presets();weights();render()});
 $('weights').addEventListener('input',e=>{if(e.target.type!=='range')return;const i=+e.target.id.slice(1);W[i]=+e.target.value;$('o'+i).textContent=W[i];preset=Object.keys(PRE).find(k=>PRE[k].join()===W.join())||null;save();presets();render()});
+$('top10').addEventListener('click',e=>{const tr=e.target.closest('tr[data-t]');if(!tr)return;sel=tr.dataset.t;render();$('det').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest'})});
 $('list').addEventListener('click',e=>{if(e.target.id==='more'){showAll=true;render();return}const b=e.target.closest('.pick');if(!b)return;sel=b.dataset.t;render();if(innerWidth<=900)$('det').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
 ['q','sector','minr','conf','div','pot'].forEach(id=>$(id).addEventListener('input',render));
 $('load').addEventListener('click',()=>{try{const d=JSON.parse($('json').value);if(!d||!Array.isArray(d.stocks)||!d.stocks.length)throw new Error('Expected {"stocks":[...]} from score.py');d.stocks.forEach((o,i)=>{if(!o.t||!o.groups)throw new Error('Stock '+(i+1)+' has no ticker or groups')});DATA=d;delete PRE.Fitted;if(d.fitted&&d.fitted.weights)PRE.Fitted=G.map(g=>+d.fitted.weights[g]||0);sel=null;sectors();presets();asof();render();$('jmsg').textContent='Loaded '+d.stocks.length+' stocks.'}catch(err){$('jmsg').textContent='Could not load: '+err.message}});
