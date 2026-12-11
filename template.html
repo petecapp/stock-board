@@ -436,8 +436,8 @@ $('presets').addEventListener('click',e=>{const b=e.target.closest('button[data-
 $('weights').addEventListener('input',e=>{if(e.target.type!=='range')return;const i=+e.target.id.slice(1);W[i]=+e.target.value;$('o'+i).textContent=W[i];preset=Object.keys(PRE).find(k=>PRE[k].join()===W.join())||null;save();presets();render()});
 
 /* ---------- My portfolio ---------- */
-let PF=null;
-try{const v=JSON.parse(localStorage.getItem('sb-pf')||'null');if(Array.isArray(v))PF=v}catch(e){}
+let PF=null,PFM=null;
+try{const v=JSON.parse(localStorage.getItem('sb-pf')||'null');if(Array.isArray(v))PF=v;PFM=JSON.parse(localStorage.getItem('sb-pf-meta')||'null')}catch(e){}
 function csvRows(text){
  const rows=[];let row=[],cur='',q=false;
  for(let i=0;i<text.length;i++){const ch=text[i];
@@ -475,11 +475,11 @@ function parsePositions(text){
  for(const x of out){const y=m.get(x.t);if(!y)m.set(x.t,{...x});else{y.q+=x.q;y.c=(y.c!=null&&x.c!=null)?y.c+x.c:null}}
  return {list:[...m.values()],cash};
 }
-function pfSet(list,msg){PF=list;try{localStorage.setItem('sb-pf',JSON.stringify(list))}catch(e){}$('pmsg').textContent=msg;render();$('pf').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+function pfSet(list,msg,src){PF=list;const t=new Date();PFM={src:String(src||'').slice(0,80),d:`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`};try{localStorage.setItem('sb-pf',JSON.stringify(list));localStorage.setItem('sb-pf-meta',JSON.stringify(PFM))}catch(e){}$('pmsg').textContent=msg;render();$('pf').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 function pfLoad(text,src){
  const {list,cash}=parsePositions(text);
  if(!list.length){$('pmsg').textContent='No holdings found in '+src+'. The file needs a Symbol column and a Quantity or Shares column.';return}
- pfSet(list,`Loaded ${list.length} holding${list.length===1?'':'s'} from ${src}${cash?' (cash and money market lines skipped)':''}. Remembered in this browser until you clear it.`);
+ pfSet(list,`Loaded ${list.length} holding${list.length===1?'':'s'} from ${src}${cash?' (cash and money market lines skipped)':''}. Remembered in this browser until you clear it.`,src);
 }
 const money=(v,d=0)=>(v<0?'−':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 function pfRender(all){
@@ -518,7 +518,10 @@ function pfRender(all){
   ...(up!=null?[[fmt(up,0)+'%','Upside to analyst targets, value-weighted']]:[]),
   ...(glk.length?[[money(glt),'Unrealized gain or loss']]:[])];
  const cur=n=>`<tr data-t="${esc(n.t)}" aria-current="${n.t===sel}">`;
- box.innerHTML=`<div class="kpis">${kp.map(k=>`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('')}</div>
+ const fd=x=>{const a=/^\d{4}-\d{2}-\d{2}$/.test(x||'')?x.split('-').map(Number):null;return a?new Date(a[0],a[1]-1,a[2]).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}):''};
+ const ago=PFM&&PFM.d?Math.round((base-new Date(...PFM.d.split('-').map((v,i)=>i===1?v-1:+v)))/864e5):null;
+ const stamp=`<p class="cashline" style="margin:12px 0 4px">Using ${PFM&&PFM.src?'your upload <b>'+esc(PFM.src)+'</b>':'your last upload'}${PFM&&PFM.d?' from '+fd(PFM.d):''}, re-scored with ${DATA.asof?'data from <b>'+fd(DATA.asof)+'</b>':'the current data'}. Upload again whenever you buy or sell.${ago!=null&&ago>=30?' <span class="neg">That upload is '+ago+' days old, so share counts may be out of date.</span>':''}</p>`;
+ box.innerHTML=stamp+`<div class="kpis">${kp.map(k=>`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('')}</div>
  <h3 class="pfh3">Your holdings, most favored first</h3>
  <div class="scroll"><table class="tt"><thead><tr><th>Stock</th><th class="n hs">Shares</th><th class="n hs">Value</th><th class="n hs">Weight</th><th class="n hs">Gain/loss</th><th class="n hs">Score</th><th>Recommendation</th></tr></thead><tbody>
  ${rows.map(r=>{const s=r.s;return `${cur(r.h)}<td><span class="tk">${esc(r.h.t)}</span><span class="nm">${s?esc(s.n):''}</span><span class="pm">${r.val!=null?money(r.val)+', '+r.w.toFixed(1)+'%':''}${s?', score '+s.sc.toFixed(0):''}</span></td>
@@ -539,8 +542,8 @@ function pfRender(all){
 $('pfile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(f.size>5e6){$('pmsg').textContent='That file is over 5 MB. Export just the positions page.';return}const rd=new FileReader();rd.onload=()=>pfLoad(String(rd.result),f.name);rd.onerror=()=>{$('pmsg').textContent='Could not read that file.'};rd.readAsText(f);e.target.value=''});
 $('ppaste').addEventListener('click',()=>{$('ppastebox').hidden=!$('ppastebox').hidden;if(!$('ppastebox').hidden)$('ptext').focus()});
 $('pgo').addEventListener('click',()=>pfLoad($('ptext').value,'your list'));
-$('psample').addEventListener('click',()=>{const a=scoreAll().sort((x,y)=>y.sc-x.sc);if(a.length<4)return;const pick=[0,2,Math.floor(a.length/2),Math.floor(a.length/2)+1,a.length-2,a.length-1].map(i=>a[Math.min(i,a.length-1)]);const qs=[60,25,40,30,50,35];pfSet([...new Set(pick)].map((o,i)=>({t:o.t,q:qs[i],c:Math.round(qs[i]*o.p*(0.75+i*0.09))})),'Loaded a sample: 6 stocks from the list with made-up share counts and costs. Clear it to load your own.')});
-$('pclear').addEventListener('click',()=>{PF=null;try{localStorage.removeItem('sb-pf')}catch(e){}$('pmsg').textContent='Portfolio cleared from this browser.';render()});
+$('psample').addEventListener('click',()=>{const a=scoreAll().sort((x,y)=>y.sc-x.sc);if(a.length<4)return;const pick=[0,2,Math.floor(a.length/2),Math.floor(a.length/2)+1,a.length-2,a.length-1].map(i=>a[Math.min(i,a.length-1)]);const qs=[60,25,40,30,50,35];pfSet([...new Set(pick)].map((o,i)=>({t:o.t,q:qs[i],c:Math.round(qs[i]*o.p*(0.75+i*0.09))})),'Loaded a sample: 6 stocks from the list with made-up share counts and costs. Clear it to load your own.','a sample portfolio')});
+$('pclear').addEventListener('click',()=>{PF=null;PFM=null;try{localStorage.removeItem('sb-pf');localStorage.removeItem('sb-pf-meta')}catch(e){}$('pmsg').textContent='Portfolio cleared from this browser.';render()});
 $('pout').addEventListener('click',e=>{const tr=e.target.closest('tr[data-t]');if(!tr)return;sel=tr.dataset.t;render();$('det').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest'})});
 $('top10').addEventListener('click',e=>{const tr=e.target.closest('tr[data-t]');if(!tr)return;sel=tr.dataset.t;render();$('det').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest'})});
 $('list').addEventListener('click',e=>{if(e.target.id==='more'){showAll=true;render();return}const b=e.target.closest('.pick');if(!b)return;sel=b.dataset.t;render();if(innerWidth<=900)$('det').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
