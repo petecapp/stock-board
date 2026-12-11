@@ -39,4 +39,7 @@ else:
 
 os.makedirs("site", exist_ok=True)
 run("build_page.py", "data.json", "template.html", "site/index.html")
+import shutil, glob
+for f in glob.glob("assets/*"):
+    shutil.copy(f, "site/")
 print("site/index.html ready")
