@@ -143,6 +143,14 @@ th{font-weight:500;color:var(--mut);font-size:13px}
 tr.grp td{font-weight:600;border-top:2px solid var(--rule)}
 tr.sub td{color:var(--mut);font-size:13px;padding-left:12px}
 tr.sub td:first-child{padding-left:14px}
+.dvl{margin:4px 0 0;font-size:14px;color:var(--up)}
+.dvl.none{color:var(--mut)}
+.dvh{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;align-items:start}
+.dvh>div{text-align:center;font-size:11.5px;color:var(--mut);font-variant-numeric:tabular-nums;line-height:1.3}
+.dvh b{color:var(--ink);font-weight:600;font-size:12px}
+.dvh .col{position:relative;height:56px;border-bottom:1px solid var(--rule);margin-bottom:4px}
+.dvh .col span{position:absolute;left:18%;right:18%;bottom:0;border-radius:2px 2px 0 0;background:var(--up)}
+.dvh .col span.raise{background:var(--acc)}
 .pos{color:var(--up);font-weight:600}.neg{color:var(--dn);font-weight:600}
 .news{list-style:none;padding:0;margin:0}
 .news li{display:grid;grid-template-columns:3.6em 1fr auto;gap:8px;padding:7px 0;border-bottom:1px solid var(--rule);font-size:14px}
@@ -155,7 +163,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--edge);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px;margin:8px 0}
 code{overflow-wrap:anywhere}
 @media(max-width:900px){body[data-tab=stocks] .stage{grid-template-columns:minmax(0,1fr)}.hm{display:none}.pot{min-width:7em}.main{grid-template-columns:minmax(0,1fr)}.det{position:static;max-height:none}}
-@media(max-width:600px){.tabs button{padding:0 12px;font-size:15px}#kpis{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;margin-top:14px;padding-bottom:4px}#kpis .kpi{flex:0 0 11.5em;scroll-snap-align:start}#presets{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}#presets>*{flex:none}#pout .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.hs{display:none}.tt .pm{display:block;white-space:normal}.tt th{white-space:normal}.tt{font-size:13px}.tt .nm{display:none}.pot{min-width:0}.pot span{display:none}.pot b{font-size:15px;min-width:0}.lhead,.pick{grid-template-columns:1.4em 5.4em minmax(0,1fr) 2.2em 5.2em;gap:6px;padding:8px 10px}.nm,.yd{display:none}.dvm{display:block}.px{display:block;margin:0;font-size:13px}.rt{font-size:12px}.sc{font-size:17px}table{font-size:13px}}
+@media(max-width:600px){.dvh{grid-template-columns:repeat(4,minmax(0,1fr))}.dvh>.old{display:none}.dvh+p .hs{display:none}p .pm[style]{display:inline!important}.tabs button{padding:0 12px;font-size:15px}#kpis{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;margin-top:14px;padding-bottom:4px}#kpis .kpi{flex:0 0 11.5em;scroll-snap-align:start}#presets{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}#presets>*{flex:none}#pout .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.hs{display:none}.tt .pm{display:block;white-space:normal}.tt th{white-space:normal}.tt{font-size:13px}.tt .nm{display:none}.pot{min-width:0}.pot span{display:none}.pot b{font-size:15px;min-width:0}.lhead,.pick{grid-template-columns:1.4em 5.4em minmax(0,1fr) 2.2em 5.2em;gap:6px;padding:8px 10px}.nm,.yd{display:none}.dvm{display:block}.px{display:block;margin:0;font-size:13px}.rt{font-size:12px}.sc{font-size:17px}table{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.det{transition:none!important}}
 @media(prefers-reduced-motion:no-preference){.seg{transition:left .35s ease,width .35s ease}}
 </style>
@@ -413,20 +421,34 @@ function upBlock(o){
  <div class="rng" aria-hidden="true">${v?`<div class="ln" style="left:${X(lo1)}%;width:${X(hi1)-X(lo1)}%"></div>`:''}${+o.tgt_low>0&&+o.tgt_high>0?`<div class="tg" style="left:${X(o.tgt_low)}%;width:${X(o.tgt_high)-X(o.tgt_low)}%"></div>`:''}<div class="mk" style="left:${X(p)}%"></div><span style="left:${X(p)}%;top:-18px">Now</span>${m!=null?`<div class="mk m" style="left:${X(+o.tgt_mean)}%"></div><span style="left:${X(+o.tgt_mean)}%;top:32px">Avg target</span>`:''}</div>
  <p class="note">${o.n_analysts?Math.round(o.n_analysts)+' analysts. ':''}Shaded band: lowest to highest target. Grey line: where the price lands in about two of three years at this volatility. Analyst targets tend to run optimistic.</p>`;
 }
+const isoD=x=>{const a=/^\d{4}-\d{2}-\d{2}$/.test(x||'')?x.split('-').map(Number):null;return a?new Date(a[0],a[1]-1,a[2]):null};
+const short=d=>d.toLocaleDateString('en-US',{month:'numeric',day:'numeric',year:'2-digit'});
+function divLine(o){
+ const y=yld(o);
+ if(!y)return '<p class="dvl none">No dividend</p>';
+ return `<p class="dvl">Dividend <b>$${(+o.dv).toFixed(2)}/yr</b> (${y.toFixed(2)}%), ${esc(String(o.fq||'Quarterly').toLowerCase())}${o.ex!=null?`. Next ex-date ${dt(+o.ex)}`:''}</p>`;
+}
 function divBlock(o){
  const y=yld(o);
- if(!y)return '<h3>Dividend</h3><p class="note">Pays no dividend. Returns come from share price only.</p>';
+ if(!y)return '<h3>Dividends</h3><p class="note">Pays no dividend. Returns come from share price only.</p>';
  const per=o.dv/(PER[o.fq]||4),po=+o.po||0;
  const safe=po>=90?['Payout above 90% of earnings: cut risk','neg']:po>=70?['High payout, little room to raise','']:['Well covered by earnings','pos'];
- return `<h3>Dividend</h3><table><tbody>
+ const mine=(PF||[]).find(h=>h.t===o.t);
+ const hist=(o.dh||[]).map(([d,a])=>[isoD(d),+a]).filter(x=>x[0]&&x[1]>0);
+ const mx=Math.max(...hist.map(x=>x[1]),per);
+ const bars=hist.length?`<p class="note" style="margin:10px 0 4px">Last <span class="hs">${hist.length}</span><span class="pm" style="display:none">${Math.min(4,hist.length)}</span> payments, per share</p><div class="dvh">${hist.map(([d,a],i)=>{const up=i>0&&a>hist[i-1][1]*1.001;return `<div${i<hist.length-4?' class="old"':''}><div class="col"><span style="height:${Math.max(6,a/mx*100)}%"${up?' class="raise"':''}></span></div><b>$${a.toFixed(a<0.1?3:2)}</b><br>${short(d)}</div>`}).join('')}</div>${hist.some((x,i)=>i>0&&x[1]>hist[i-1][1]*1.001)?'<p class="note" style="margin-top:4px">Pink marks a payment that went up.</p>':''}`:'';
+ return `<h3>Dividends</h3><table><tbody>
+ ${mine?`<tr><td><b>Your ${(+mine.q).toLocaleString('en-US',{maximumFractionDigits:4})} shares</b></td><td class="n"><b>$${(mine.q*o.dv).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} a year</b>, $${(mine.q*per).toFixed(2)} a payment</td></tr>`:''}
  <tr><td>Annual dividend</td><td class="n">$${(+o.dv).toFixed(2)} a share</td></tr>
  <tr><td>Yield at $${(+o.p).toFixed(2)}</td><td class="n"><b>${y.toFixed(2)}%</b></td></tr>
- <tr><td>Paid</td><td class="n">${esc(o.fq||'Quarterly')}, $${per.toFixed(3)} each</td></tr>
- <tr><td>Next ex-dividend date</td><td class="n">${o.ex!=null?dt(+o.ex)+' (in '+o.ex+' days)':'Not announced'}</td></tr>
- <tr><td>Payout ratio</td><td class="n ${safe[1]}">${po}%</td></tr>
+ <tr><td>Paid</td><td class="n">${esc(o.fq||'Quarterly')}, $${per.toFixed(3)} a share each time</td></tr>
+ <tr><td>Next ex-dividend date</td><td class="n">${o.ex!=null?dt(+o.ex)+' (in '+o.ex+' day'+(+o.ex===1?'':'s')+')':'Not announced yet'}</td></tr>
+ <tr><td>Payout ratio</td><td class="n ${safe[1]}">${po}% of earnings</td></tr>
  <tr><td>Coverage</td><td class="${safe[1]}" style="text-align:right">${safe[0]}</td></tr>
  <tr><td>Years of increases</td><td class="n">${+o.yg||0}${+o.dc>0?', last raise '+fmt(+o.dc,0)+'%':''}</td></tr>
- <tr><td>Income per $1,000 invested</td><td class="n">$${(y*10).toFixed(2)} a year</td></tr></tbody></table>`;
+ <tr><td>Income per $1,000 invested</td><td class="n">$${(y*10).toFixed(2)} a year</td></tr></tbody></table>
+ ${bars}
+ <p class="note" style="margin-top:6px">Own the stock before the ex-dividend date to get the next payment.</p>`;
 }
 function detail(o){
  if(!o){$('det').innerHTML='<p class="empty">No data loaded.</p>';return}
@@ -438,12 +460,14 @@ function detail(o){
  $('det').innerHTML=`<button type="button" class="chip dclose" id="dclose">Close</button>
  <div class="dtop"><div><h2>${esc(o.t)} <span style="font-weight:500;color:var(--mut);font-size:17px">#${o.rank}</span></h2>
  <p class="note">${esc(o.n)}, ${esc(o.s)}</p>
- <p style="margin:6px 0 0;font-size:15px"><b>$${(+o.p).toFixed(2)}</b> <span class="${o.m>=0?'pos':'neg'}">${fmt(+o.m)}% 1 mo</span>${o.y!=null?` <span class="${o.y>=0?'pos':'neg'}">${fmt(+o.y,0)}% 1 yr</span>`:''}</p></div>
+ <p style="margin:6px 0 0;font-size:15px"><b>$${(+o.p).toFixed(2)}</b> <span class="${o.m>=0?'pos':'neg'}">${fmt(+o.m)}% 1 mo</span>${o.y!=null?` <span class="${o.y>=0?'pos':'neg'}">${fmt(+o.y,0)}% 1 yr</span>`:''}</p>
+ ${divLine(o)}</div>
  <div style="text-align:right"><div class="big">${o.sc.toFixed(0)}<small>/100</small></div>
  <span class="rt r${o.rc}" style="display:inline-block;padding:3px 10px;margin-top:6px">${o.rl}</span>
  <p class="note" style="margin-top:4px">${CONF[o.conf]} confidence</p></div></div>
  <p class="sig">${esc(signal(o))}</p>
  <div class="flags">${o.flags.map(f=>`<span class="flag${f[1]?' ok':''}">${esc(f[0])}</span>`).join('')}</div>
+ ${divBlock(o)}
  <h3>Price trend, 1 year</h3>
  <div class="key"><span><i style="border-color:var(--ink)"></i>Price</span><span><i style="border-color:var(--acc)"></i>50-day average</span><span><i style="border-color:var(--mut);border-top-style:dashed"></i>200-day average</span></div>
  <div class="fig"><svg id="pc" role="img" aria-label="${esc(o.t)} price over the past year with 50- and 200-day moving averages"></svg></div>
@@ -454,7 +478,6 @@ function detail(o){
  <tr class="grp"><td colspan="3">Neutral 50 plus points</td><td class="n">${o.sc.toFixed(1)}</td></tr></tbody></table>
  <p class="note">"vs peers" is standard deviations from the middle of the list, blended with the sector where it has enough companies.</p>
  ${upBlock(o)}
- ${divBlock(o)}
  <h3>Headlines scored</h3>
  <ul class="news">${(o.news||[]).slice().sort((a,b)=>a[0]-b[0]).map(([d,s,t])=>`<li><time>${dt(-d)}</time><span>${esc(t)}</span><span class="n ${s>0.05?'pos':s<-0.05?'neg':''}">${fmt(+s,1)}</span></li>`).join('')}</ul>`;
  priceChart(o);

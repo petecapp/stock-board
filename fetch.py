@@ -200,6 +200,7 @@ def fetch_one(sym, name, sector, spy):
     divs = safe(lambda: retry(t.get_dividends), pd.Series(dtype=float))
     dv = num(info.get("dividendRate")) or 0
     fq = yg = dc = ex = None
+    dh = []
     if dv and divs is not None and len(divs):
         divs.index = pd.to_datetime(divs.index).tz_localize(None)
         last_year = divs[divs.index > pd.Timestamp(TODAY) - pd.Timedelta(days=370)]
@@ -210,6 +211,7 @@ def fetch_one(sym, name, sector, spy):
         for a, b in zip(yearly.values[::-1][:-1], yearly.values[::-1][1:]):
             if a > b * 1.001: yg += 1
             else: break
+        dh = [[d.strftime("%Y-%m-%d"), round(float(a), 4)] for d, a in divs.tail(8).items()]
         amounts = list(divs.values)
         for i in range(len(amounts) - 1, 0, -1):
             if abs(amounts[i] - amounts[i - 1]) > 1e-6:
@@ -235,7 +237,7 @@ def fetch_one(sym, name, sector, spy):
         "tgt_mean": num(info.get("targetMeanPrice")), "tgt_high": num(info.get("targetHighPrice")),
         "tgt_low": num(info.get("targetLowPrice")), "n_analysts": num(info.get("numberOfAnalystOpinions")),
         "days_since_report": (TODAY - last_date).days if last_date else None, "days_to_report": next_report,
-        "dv": round(dv, 4), "fq": fq, "po": round(po * 100) if po is not None else None, "ex": ex, "yg": yg, "dc": dc,
+        "dv": round(dv, 4), "fq": fq, "po": round(po * 100) if po is not None else None, "ex": ex, "yg": yg, "dc": dc, "dh": dh,
     }
 
 

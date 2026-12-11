@@ -215,7 +215,7 @@ def build(stocks):
             "ds": s.get("days_since_report"), "dn": s.get("days_to_report"),
             "vol": round(st.pstdev([math.log(c[i] / c[i - 1]) for i in range(len(c) - 60, len(c))]) * math.sqrt(252) * 100, 1) if len(c) >= 61 else None,
             **{k: s.get(k) for k in ("tgt_mean", "tgt_high", "tgt_low", "n_analysts")},
-            **{k: s.get(k) for k in ("dv", "fq", "po", "ex", "yg", "dc")},
+            **{k: s.get(k) for k in ("dv", "fq", "po", "ex", "yg", "dc", "dh")},
             **sc,
         })
     return res

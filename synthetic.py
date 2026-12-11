@@ -65,8 +65,24 @@ def make(seed):
             "n_analysts": rng.randint(9, 38),
             "days_since_report": x["ds"], "days_to_report": x["dn"],
             **{k: x.get(k) for k in ("dv", "fq", "po", "ex", "yg", "dc")},
+            "dh": dhist(x),
         })
     return res
+
+
+def dhist(x):
+    import datetime as dt
+    if not x.get("dv"):
+        return []
+    n = {"Monthly": 12, "Quarterly": 4, "Semiannual": 2, "Annual": 1}.get(x.get("fq"), 4)
+    step, per = 365 / n, x["dv"] / n
+    nxt = dt.date.today() + dt.timedelta(days=x.get("ex") or 30)
+    old = per / (1 + (x.get("dc") or 0) / 100)
+    out = []
+    for i in range(8, 0, -1):
+        d = nxt - dt.timedelta(days=round(step * i))
+        out.append([d.isoformat(), round(per if i <= n else old, 4)])
+    return out
 
 
 def clip(v, a, b):
