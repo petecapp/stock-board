@@ -69,6 +69,20 @@ input[type=range]{grid-column:1/-1;width:100%;height:28px;accent-color:var(--up)
 .why{display:block;font-size:13px;color:var(--mut);margin-top:3px;max-width:34em}
 .pfh3{margin:20px 0 4px}
 .cashline{margin:4px 0 0;font-size:15px}
+.tabs{display:flex;gap:2px;border-bottom:2px solid var(--edge);margin:0 0 14px;overflow-x:auto;scrollbar-width:none}
+.tabs button{font:600 16px Inter,sans-serif;min-height:50px;padding:0 18px;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;background:transparent;color:var(--mut);cursor:pointer;white-space:nowrap}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.tabs .cnt{font-weight:500;color:var(--mut);margin-left:6px;font-variant-numeric:tabular-nums}
+.tabs button:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.pane .ctl h2{margin-bottom:2px}
+body[data-tab=stocks] .stage{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+body:not([data-tab=stocks]) .det{position:fixed;top:0;right:0;bottom:0;width:min(540px,100vw);max-height:none;border-radius:0;border-width:0 0 0 1px;z-index:30;overflow-y:auto;transform:translateX(105%);visibility:hidden;transition:transform .25s ease,visibility 0s .25s;box-shadow:-10px 0 30px rgba(0,0,0,.18)}
+body.dopen:not([data-tab=stocks]) .det{transform:none;visibility:visible;transition:transform .25s ease}
+.scrim{display:none}
+body.dopen:not([data-tab=stocks]) .scrim{display:block;position:fixed;inset:0;z-index:29;border:0;background:rgba(10,20,30,.35);cursor:pointer}
+.dclose{float:right;margin:-4px 0 8px 12px}
+body[data-tab=stocks] .dclose{display:none}
 .main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
 .list{background:var(--panel);border:1px solid var(--edge);border-radius:10px;overflow:hidden}
 .lhead,.pick{display:grid;grid-template-columns:2.2em minmax(0,10.5em) minmax(0,1fr) 6.4em 3em 6.6em;gap:10px;align-items:center;padding:8px 14px}
@@ -136,8 +150,9 @@ details.load{margin-top:18px;background:var(--panel);border:1px solid var(--edge
 summary{cursor:pointer;font-weight:600;min-height:28px}
 textarea{width:100%;min-height:140px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--edge);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px;margin:8px 0}
 code{overflow-wrap:anywhere}
-@media(max-width:900px){.hm{display:none}.pot{min-width:7em}.main{grid-template-columns:minmax(0,1fr)}.det{position:static;max-height:none}}
-@media(max-width:600px){#pout .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.hs{display:none}.tt .pm{display:block;white-space:normal}.tt th{white-space:normal}.tt{font-size:13px}.tt .nm{display:none}.pot{min-width:0}.pot span{display:none}.pot b{font-size:15px;min-width:0}.lhead,.pick{grid-template-columns:1.4em 5.4em minmax(0,1fr) 2.2em 5.2em;gap:6px;padding:8px 10px}.nm,.yd{display:none}.dvm{display:block}.px{display:block;margin:0;font-size:13px}.rt{font-size:12px}.sc{font-size:17px}table{font-size:13px}}
+@media(max-width:900px){body[data-tab=stocks] .stage{grid-template-columns:minmax(0,1fr)}.hm{display:none}.pot{min-width:7em}.main{grid-template-columns:minmax(0,1fr)}.det{position:static;max-height:none}}
+@media(max-width:600px){.tabs button{padding:0 12px;font-size:15px}#kpis{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;margin-top:14px;padding-bottom:4px}#kpis .kpi{flex:0 0 11.5em;scroll-snap-align:start}#presets{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}#presets>*{flex:none}#pout .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.hs{display:none}.tt .pm{display:block;white-space:normal}.tt th{white-space:normal}.tt{font-size:13px}.tt .nm{display:none}.pot{min-width:0}.pot span{display:none}.pot b{font-size:15px;min-width:0}.lhead,.pick{grid-template-columns:1.4em 5.4em minmax(0,1fr) 2.2em 5.2em;gap:6px;padding:8px 10px}.nm,.yd{display:none}.dvm{display:block}.px{display:block;margin:0;font-size:13px}.rt{font-size:12px}.sc{font-size:17px}table{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.det{transition:none!important}}
 @media(prefers-reduced-motion:no-preference){.seg{transition:left .35s ease,width .35s ease}}
 </style>
 </head>
@@ -152,28 +167,20 @@ code{overflow-wrap:anywhere}
 
 <main class="band" style="padding-top:0">
  <div class="wrap">
+  <nav class="tabs" role="tablist" aria-label="Sections">
+   <button type="button" role="tab" id="t-positions" data-tab="positions" aria-controls="pf" aria-selected="true">My positions</button>
+   <button type="button" role="tab" id="t-top10" data-tab="top10" aria-controls="p-top10" aria-selected="false" tabindex="-1">Top 10 to buy</button>
+   <button type="button" role="tab" id="t-stocks" data-tab="stocks" aria-controls="p-stocks" aria-selected="false" tabindex="-1">All stocks</button>
+  </nav>
   <section class="ctl" aria-label="Scoring controls">
    <div class="row presets" id="presets"></div>
-   <details class="wdet" id="wdet" open><summary>Adjust weights</summary><div class="weights" id="weights"></div></details>
-   <div class="row filters">
-    <input id="q" type="search" placeholder="Search ticker or company" aria-label="Search">
-    <select id="sector" aria-label="Sector"></select>
-    <select id="minr" aria-label="Rating filter"><option value="0">All ratings</option><option value="4">Buy or better</option><option value="2">Sell or worse</option></select>
-    <select id="conf" aria-label="Confidence filter"><option value="0">Any confidence</option><option value="2">Medium or high</option><option value="3">High only</option></select>
-    <select id="pot" aria-label="Upside filter"><option value="any">Any upside</option><option value="max">Max gain potential</option><option value="20">Analyst upside 20%+</option><option value="30">Analyst upside 30%+</option></select>
-    <select id="div" aria-label="Dividend filter"><option value="all">All stocks</option><option value="pay">Pays a dividend</option><option value="y3">Yield 3% or more</option><option value="none">No dividend</option></select>
-   </div>
+   <details class="wdet" id="wdet"><summary>Adjust weights</summary><div class="weights" id="weights"></div></details>
   </section>
 
-  <section class="top" aria-labelledby="toph">
-   <h2 id="toph">Top 10 to buy for the year</h2>
-   <p class="note" id="topn">Buy-rated stocks with the biggest potential one-year return: upside to the analysts' average price target plus the dividend.</p>
-   <div class="scroll"><table class="tt"><thead><tr><th>#</th><th>Stock</th><th class="n hs">Price</th><th class="n">Score</th><th class="n hs">Target upside</th><th class="n hs">Dividend</th><th>Potential 1-year return</th><th class="n hs hm">$1,000 could become</th></tr></thead><tbody id="top10"></tbody></table></div>
-   <p class="note">Potential return is what analysts expect, not a promise: their targets tend to run high, and higher upside usually means bigger swings. Click a row to see the stock's details.</p>
-  </section>
-
-  <section class="top" id="pf" aria-labelledby="pfh">
-   <h2 id="pfh">My portfolio</h2>
+  <div class="stage">
+   <div class="panes">
+  <section class="top pane" id="pf" role="tabpanel" aria-labelledby="t-positions">
+   <h2 id="pfh">My positions</h2>
    <p class="note">Load a positions file from your broker (Fidelity, Schwab, Vanguard, E*TRADE and most others export a CSV from the positions page). It's read in this browser only and never uploaded: the site has no server, and nothing goes to GitHub.</p>
    <div class="row" style="margin-top:12px">
     <label class="chip file" for="pfile">Upload positions CSV<input type="file" id="pfile" accept=".csv,text/csv,text/plain" class="vh"></label>
@@ -188,24 +195,44 @@ code{overflow-wrap:anywhere}
    </div>
    <div id="pout"></div>
   </section>
-
-  <div class="main">
-   <section aria-label="Ranked picks">
+  <section class="top pane" id="p-top10" role="tabpanel" aria-labelledby="t-top10" hidden>
+   <h2 id="toph">Top 10 to buy for the year</h2>
+   <p class="note" id="topn">Buy-rated stocks with the biggest potential one-year return: upside to the analysts' average price target plus the dividend.</p>
+   <div class="scroll"><table class="tt"><thead><tr><th>#</th><th>Stock</th><th class="n hs">Price</th><th class="n">Score</th><th class="n hs">Target upside</th><th class="n hs">Dividend</th><th>Potential 1-year return</th><th class="n hs hm">$1,000 could become</th></tr></thead><tbody id="top10"></tbody></table></div>
+   <p class="note">Potential return is what analysts expect, not a promise: their targets tend to run high, and higher upside usually means bigger swings. Click a row to see the stock's details.</p>
+  </section>
+  <section class="pane" id="p-stocks" role="tabpanel" aria-labelledby="t-stocks" hidden>
+   <div class="ctl">
+    <h2>All stocks, ranked</h2>
+   <div class="row filters">
+    <input id="q" type="search" placeholder="Search ticker or company" aria-label="Search">
+    <select id="sector" aria-label="Sector"></select>
+    <select id="minr" aria-label="Rating filter"><option value="0">All ratings</option><option value="4">Buy or better</option><option value="2">Sell or worse</option></select>
+    <select id="conf" aria-label="Confidence filter"><option value="0">Any confidence</option><option value="2">Medium or high</option><option value="3">High only</option></select>
+    <select id="pot" aria-label="Upside filter"><option value="any">Any upside</option><option value="max">Max gain potential</option><option value="20">Analyst upside 20%+</option><option value="30">Analyst upside 30%+</option></select>
+    <select id="div" aria-label="Dividend filter"><option value="all">All stocks</option><option value="pay">Pays a dividend</option><option value="y3">Yield 3% or more</option><option value="none">No dividend</option></select>
+   </div>
+   </div>
     <div class="list">
      <div class="lhead"><span>#</span><span>Stock and price</span><span class="c">Signal points, minus and plus</span><span class="n yd">Dividend</span><span class="n">Score</span><span class="c">Rating</span></div>
      <div id="list"></div>
     </div>
     <div class="legend"><span><i style="background:var(--up)"></i>Group adds to score</span><span><i style="background:var(--dn)"></i>Group subtracts</span><span>Centre line is a neutral 50</span></div>
-   </section>
-   <aside class="det" id="det" aria-live="polite"></aside>
-  </div>
-
   <details class="load">
    <summary>Load scored data from the engine (JSON)</summary>
    <p class="note">Paste the <code>data.json</code> that <code>score.py</code> writes, then press Load.</p>
    <textarea id="json" aria-label="Scored data JSON"></textarea>
    <div class="row"><button class="chip" id="load">Load</button><button class="chip" id="reset">Restore sample</button><span class="note" id="jmsg"></span></div>
   </details>
+  </section>
+   </div>
+   <aside class="det" id="det" aria-live="polite"></aside>
+  </div>
+  <button type="button" class="scrim" id="scrim" aria-label="Close stock details" tabindex="-1"></button>
+
+
+
+
  </div>
 </main>
 
@@ -328,6 +355,7 @@ function render(){
  if(!sel||!all.find(o=>o.t===sel))sel=top?top.t:null;
  topTen(all);
  pfRender(all);
+ if(typeof tabCounts==='function')tabCounts(all.length);
  detail(all.find(o=>o.t===sel));
 }
 
@@ -403,7 +431,7 @@ function detail(o){
   return `<tr class="grp"><td>${GD[p.g][0]}</td><td class="n">${p.z==null?'—':fmt(p.z,2)}</td><td class="n">${p.w}</td><td class="n ${p.pts>0.05?'pos':p.pts<-0.05?'neg':''}">${p.z==null?'—':fmt(p.pts)}</td></tr>`
    +subs.map(s=>`<tr class="sub"><td>${esc(s.n)}<br>${esc(s.raw)}</td><td class="n">${fmt(+s.z,2)}</td><td></td><td></td></tr>`).join('');
  }).join('');
- $('det').innerHTML=`
+ $('det').innerHTML=`<button type="button" class="chip dclose" id="dclose">Close</button>
  <div class="dtop"><div><h2>${esc(o.t)} <span style="font-weight:500;color:var(--mut);font-size:17px">#${o.rank}</span></h2>
  <p class="note">${esc(o.n)}, ${esc(o.s)}</p>
  <p style="margin:6px 0 0;font-size:15px"><b>$${(+o.p).toFixed(2)}</b> <span class="${o.m>=0?'pos':'neg'}">${fmt(+o.m)}% 1 mo</span>${o.y!=null?` <span class="${o.y>=0?'pos':'neg'}">${fmt(+o.y,0)}% 1 yr</span>`:''}</p></div>
@@ -475,7 +503,7 @@ function parsePositions(text){
  for(const x of out){const y=m.get(x.t);if(!y)m.set(x.t,{...x});else{y.q+=x.q;y.c=(y.c!=null&&x.c!=null)?y.c+x.c:null}}
  return {list:[...m.values()],cash};
 }
-function pfSet(list,msg,src){PF=list;const t=new Date();PFM={src:String(src||'').slice(0,80),d:`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`};try{localStorage.setItem('sb-pf',JSON.stringify(list));localStorage.setItem('sb-pf-meta',JSON.stringify(PFM))}catch(e){}$('pmsg').textContent=msg;render();$('pf').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+function pfSet(list,msg,src){if(TAB!=='positions')setTab('positions',true);PF=list;const t=new Date();PFM={src:String(src||'').slice(0,80),d:`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`};try{localStorage.setItem('sb-pf',JSON.stringify(list));localStorage.setItem('sb-pf-meta',JSON.stringify(PFM))}catch(e){}$('pmsg').textContent=msg;render();$('pf').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 function pfLoad(text,src){
  const {list,cash}=parsePositions(text);
  if(!list.length){$('pmsg').textContent='No holdings found in '+src+'. The file needs a Symbol column and a Quantity or Shares column.';return}
@@ -520,7 +548,8 @@ function pfRender(all){
  const cur=n=>`<tr data-t="${esc(n.t)}" aria-current="${n.t===sel}">`;
  const fd=x=>{const a=/^\d{4}-\d{2}-\d{2}$/.test(x||'')?x.split('-').map(Number):null;return a?new Date(a[0],a[1]-1,a[2]).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}):''};
  const ago=PFM&&PFM.d?Math.round((base-new Date(...PFM.d.split('-').map((v,i)=>i===1?v-1:+v)))/864e5):null;
- const stamp=`<p class="cashline" style="margin:12px 0 4px">Using ${PFM&&PFM.src?'your upload <b>'+esc(PFM.src)+'</b>':'your last upload'}${PFM&&PFM.d?' from '+fd(PFM.d):''}, re-scored with ${DATA.asof?'data from <b>'+fd(DATA.asof)+'</b>':'the current data'}. Upload again whenever you buy or sell.${ago!=null&&ago>=30?' <span class="neg">That upload is '+ago+' days old, so share counts may be out of date.</span>':''}</p>`;
+ const isS=PFM&&PFM.src==='a sample portfolio';
+ const stamp=`<p class="cashline" style="margin:12px 0 4px">Using ${isS?'a sample portfolio':PFM&&PFM.src?'your upload <b>'+esc(PFM.src)+'</b>':'your last upload'}${PFM&&PFM.d?(isS?' loaded ':' from ')+fd(PFM.d):''}, re-scored with ${DATA.asof?'data from <b>'+fd(DATA.asof)+'</b>':'the current data'}. Upload again whenever you buy or sell.${ago!=null&&ago>=30?' <span class="neg">That upload is '+ago+' days old, so share counts may be out of date.</span>':''}</p>`;
  box.innerHTML=stamp+`<div class="kpis">${kp.map(k=>`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('')}</div>
  <h3 class="pfh3">Your holdings, most favored first</h3>
  <div class="scroll"><table class="tt"><thead><tr><th>Stock</th><th class="n hs">Shares</th><th class="n hs">Value</th><th class="n hs">Weight</th><th class="n hs">Gain/loss</th><th class="n hs">Score</th><th>Recommendation</th></tr></thead><tbody>
@@ -544,8 +573,27 @@ $('ppaste').addEventListener('click',()=>{$('ppastebox').hidden=!$('ppastebox').
 $('pgo').addEventListener('click',()=>pfLoad($('ptext').value,'your list'));
 $('psample').addEventListener('click',()=>{const a=scoreAll().sort((x,y)=>y.sc-x.sc);if(a.length<4)return;const pick=[0,2,Math.floor(a.length/2),Math.floor(a.length/2)+1,a.length-2,a.length-1].map(i=>a[Math.min(i,a.length-1)]);const qs=[60,25,40,30,50,35];pfSet([...new Set(pick)].map((o,i)=>({t:o.t,q:qs[i],c:Math.round(qs[i]*o.p*(0.75+i*0.09))})),'Loaded a sample: 6 stocks from the list with made-up share counts and costs. Clear it to load your own.','a sample portfolio')});
 $('pclear').addEventListener('click',()=>{PF=null;PFM=null;try{localStorage.removeItem('sb-pf');localStorage.removeItem('sb-pf-meta')}catch(e){}$('pmsg').textContent='Portfolio cleared from this browser.';render()});
-$('pout').addEventListener('click',e=>{const tr=e.target.closest('tr[data-t]');if(!tr)return;sel=tr.dataset.t;render();$('det').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest'})});
-$('top10').addEventListener('click',e=>{const tr=e.target.closest('tr[data-t]');if(!tr)return;sel=tr.dataset.t;render();$('det').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'nearest'})});
+$('pout').addEventListener('click',e=>{const tr=e.target.closest('tr[data-t]');if(!tr)return;sel=tr.dataset.t;render();openDet(tr)});
+
+/* ---------- tabs and detail drawer ---------- */
+const TABS=['positions','top10','stocks'];let TAB='positions',lastRow=null;
+function setTab(t,push){
+ if(!TABS.includes(t))t='positions';TAB=t;document.body.dataset.tab=t;closeDet(false);
+ const pane={positions:'pf',top10:'p-top10',stocks:'p-stocks'};
+ for(const k of TABS){$(pane[k]).hidden=k!==t;const b=$('t-'+k);b.setAttribute('aria-selected',k===t);b.tabIndex=k===t?0:-1}
+ if(push&&location.hash!=='#'+t){try{history.replaceState(null,'','#'+t)}catch(e){location.hash=t}}
+}
+function openDet(row){if(TAB==='stocks')return;lastRow=row||null;document.body.classList.add('dopen');const c=$('dclose');if(c)c.focus({preventScroll:true})}
+function closeDet(refocus=true){if(!document.body.classList.contains('dopen'))return;document.body.classList.remove('dopen');if(refocus&&lastRow&&document.contains(lastRow))lastRow.focus?.()}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b)setTab(b.dataset.tab,true)});
+document.querySelector('.tabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const i=TABS.indexOf(TAB),n=TABS[(i+(e.key==='ArrowRight'?1:TABS.length-1))%TABS.length];setTab(n,true);$('t-'+n).focus();e.preventDefault()});
+$('det').addEventListener('click',e=>{if(e.target.id==='dclose')closeDet()});
+$('scrim').addEventListener('click',()=>closeDet());
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDet()});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.includes(h)&&h!==TAB)setTab(h,false)});
+function tabCounts(n){$('t-positions').innerHTML='My positions'+(PF?`<span class="cnt">${PF.length}</span>`:'');$('t-stocks').innerHTML=`All stocks<span class="cnt">${n}</span>`}
+setTab(TABS.includes(location.hash.slice(1))?location.hash.slice(1):'positions',false);
+$('top10').addEventListener('click',e=>{const tr=e.target.closest('tr[data-t]');if(!tr)return;sel=tr.dataset.t;render();openDet(tr)});
 $('list').addEventListener('click',e=>{if(e.target.id==='more'){showAll=true;render();return}const b=e.target.closest('.pick');if(!b)return;sel=b.dataset.t;render();if(innerWidth<=900)$('det').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
 ['q','sector','minr','conf','div','pot'].forEach(id=>$(id).addEventListener('input',render));
 $('load').addEventListener('click',()=>{try{const d=JSON.parse($('json').value);if(!d||!Array.isArray(d.stocks)||!d.stocks.length)throw new Error('Expected {"stocks":[...]} from score.py');d.stocks.forEach((o,i)=>{if(!o.t||!o.groups)throw new Error('Stock '+(i+1)+' has no ticker or groups')});DATA=d;delete PRE.Fitted;if(d.fitted&&d.fitted.weights)PRE.Fitted=G.map(g=>+d.fitted.weights[g]||0);sel=null;sectors();presets();asof();render();$('jmsg').textContent='Loaded '+d.stocks.length+' stocks.'}catch(err){$('jmsg').textContent='Could not load: '+err.message}});
